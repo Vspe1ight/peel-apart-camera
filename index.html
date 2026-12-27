@@ -29,8 +29,8 @@ button:active{transform:scale(.96)}button:disabled{opacity:.35}
 .chipDel{margin-left:-24px;margin-right:4px;border:0;background:none;padding:4px 7px;font-size:12px;color:var(--sub);z-index:1}
 .chip.on + .chipDel{color:rgba(255,255,255,.75)}
 .chipWrap .chip{padding-right:26px}
-textarea,input.field{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:13px;resize:none;margin-top:8px;-webkit-user-select:text;user-select:text}
-input.field{border-radius:12px;padding:10px 12px;font-size:14px}
+textarea,input.field{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:13px;resize:vertical;margin-top:8px;-webkit-user-select:text;user-select:text}
+input.field{border-radius:12px;padding:10px 12px;font-size:14px;resize:none}
 .note{font-size:11px;color:var(--sub);line-height:1.8;margin-top:10px;text-align:center}
 #camHome{margin:0 auto;width:100%;max-width:310px}
 #camera{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 18px rgba(0,0,0,.2))}
@@ -77,6 +77,17 @@ input.field{border-radius:12px;padding:10px 12px;font-size:14px}
 .panel{display:none;min-height:80px}.panel.on{display:block}
 .panel .row{justify-content:center;margin-bottom:8px}
 .dot{width:34px;height:34px;border-radius:50%;padding:0}.dot.on{outline:1.5px solid var(--ink);outline-offset:2px}
+/* 预设贴纸库 */
+.stkHead{display:flex;align-items:center;justify-content:space-between;margin:12px 4px 8px}
+.stkHead span{font-size:10px;letter-spacing:2.5px;color:var(--sub)}
+.stkHead button{padding:4px 11px;font-size:11px}
+.stkGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.stkCard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.stkThumb{width:48px;height:48px;border-radius:10px;background:repeating-conic-gradient(#ececeb 0 25%,#fff 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.stkThumb img{max-width:44px;max-height:44px;object-fit:contain;display:block}
+.stkName{font-size:11px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;padding:1px 4px;border-radius:6px}
+.stkName:active{background:#ececeb}
+.stkDel{position:absolute;top:2px;right:3px;border:0;background:none;padding:2px 5px;font-size:12px;color:var(--sub);line-height:1}
 /* 弹窗通用 */
 .modal{display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.35);align-items:flex-end}
 .modal.on{display:flex}
@@ -213,14 +224,14 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 
   <div class="label">SCENE · 场景（支持自定义）</div>
   <div class="row" id="scenes"></div>
-  <textarea id="customSceneBox" rows="2" maxlength="140" placeholder="写下自定义场景（如：天台晚霞、地铁车厢、深夜便利店门口……）" style="display:none"></textarea>
+  <textarea id="customSceneBox" rows="3" maxlength="1000" placeholder="写下自定义场景（如：天台晚霞、地铁车厢、深夜便利店门口……支持详细描述）" style="display:none"></textarea>
 
   <div class="label">STYLE · 滤镜风格与成像质感</div>
   <div class="row" id="looks"></div>
   <div class="row" id="exposures" style="margin-top:7px"></div>
   <div class="row" id="pixels" style="margin-top:7px"></div>
   <div class="note" id="styleTip" style="margin-top:6px;text-align:left"></div>
-  <textarea id="extra" rows="2" maxlength="220" placeholder="穿什么、什么姿势、什么表情……"></textarea>
+  <textarea id="extra" rows="3" maxlength="2000" placeholder="穿什么、什么姿势、什么表情……（支持长段细节描述）"></textarea>
 
   <div class="label">TIME · 白天还是黑夜</div><div class="row" id="times"></div>
   <div class="label">SIZE · 相纸尺寸</div><div class="row" id="fmts"></div>
@@ -252,13 +263,21 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
       <div class="row"><button class="dark" id="byHand">✎ 手写</button><button class="dark" id="byType">Aa 打字</button></div>
     </div>
     <div class="panel" id="pStk">
-      <div class="row"><button class="dark" id="addStk">＋ 上传贴纸</button></div>
+      <div class="row"><button class="dark" id="addStk">＋ 直接贴图</button></div>
       <input type="file" id="stkFile" accept="image/*" hidden>
-      <div class="note">透明底的 PNG 效果最好</div>
+      <div class="stkHead"><span>PRESET STICKERS · 预设贴纸库</span><button id="addPreset">＋ 添加预设</button></div>
+      <input type="file" id="presetFile" accept="image/*" multiple hidden>
+      <div class="stkGrid" id="stkLib"></div>
+      <div class="note" id="stkTip">点缩略图直接贴 · 点名字可改名 · 透明底 PNG 效果最好</div>
     </div>
     <div id="deco">
       <div class="row" id="items" style="justify-content:center"></div>
-      <div id="edit"><div class="slider">大小<input type="range" id="rs" min="15" max="250"></div><div class="slider">旋转<input type="range" id="rr" min="-180" max="180"></div><div class="row" id="ePos" style="justify-content:center;margin:8px 0"></div><div class="row" style="justify-content:center"><button id="eDel">撕掉这个</button></div></div>
+      <div id="edit">
+        <div class="slider">大小<input type="range" id="rs" min="15" max="250"></div>
+        <div class="slider">旋转<input type="range" id="rr" min="-180" max="180"></div>
+        <div class="row" id="ePos" style="justify-content:center;margin:8px 0"></div>
+        <div class="row" style="justify-content:center"><button id="eEditTxt" style="display:none">✎ 改字</button><button id="eDel">撕掉这个</button></div>
+      </div>
       <div class="note" id="penTip"></div>
     </div>
     <div class="panel" id="pMore">
@@ -278,10 +297,17 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 <!-- 自定义场景弹窗 -->
 <div class="modal" id="sceneModal"><div class="sheet">
   <div class="row" style="justify-content:space-between;margin:0"><button id="scX">取消</button><b style="font:italic 400 17px Georgia,serif;align-self:center">new scene.</b><button class="dark" id="scSave">保存</button></div>
-  <div class="label" style="margin-top:14px">SHORT NAME · 场景按钮名（最多6字）</div>
+  <div class="label" style="margin-top:14px">SHORT NAME · 场景按钮名（最多8字）</div>
   <input class="field" id="scName" maxlength="8" placeholder="例如：天台日落 / 便利店">
   <div class="label">PROMPT · 场景画面描述</div>
-  <textarea id="scDesc" rows="3" maxlength="140" placeholder="例如：傍晚城市天台，橘粉色晚霞逆光，风吹乱头发，靠在栏杆边看镜头"></textarea>
+  <textarea id="scDesc" rows="3" maxlength="1000" placeholder="例如：傍晚城市天台，橘粉色晚霞逆光，风吹乱头发，靠在栏杆边看镜头"></textarea>
+</div></div>
+
+<!-- 预设贴纸改名弹窗 -->
+<div class="modal" id="nameModal"><div class="sheet">
+  <div class="row" style="justify-content:space-between;margin:0"><button id="nmX">取消</button><b style="font:italic 400 17px Georgia,serif;align-self:center">sticker name.</b><button class="dark" id="nmSave">保存</button></div>
+  <div class="label" style="margin-top:14px">NAME · 给这张贴纸起个短名</div>
+  <input class="field" id="nmInput" maxlength="14" placeholder="例如：白猫、银星星、蝴蝶结">
 </div></div>
 
 <div class="modal" id="apiModal"><div class="sheet">
@@ -325,7 +351,7 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
       <li><b>肖像与隐私安全</b>：严禁上传、使用或生成<strong>非本人或未经明确授权的他人照片</strong>（包括但不限于明星、网友、他人证件照或私密影像）。</li>
       <li><b>禁止商业用途</b>：本网页工具及生成图片仅限个人娱乐、纪念与学习体验，<strong>严禁用于任何商业用途</strong>、有偿代拍、违法违规或侵权传播。</li>
       <li><b>责任自负</b>：使用者因上传图片、编写提示词或传播生成作品引发的一切肖像权、版权及其他法律纠纷，均由使用者自行承担全部责任，与作者无关。</li>
-      <li><b>本地隐私说明</b>：你的 API Key、参考图及本地相册均保存在当前设备浏览器本地存储中，不会上传至作者服务器；调用生图接口时，请求仅直接发往你自行填写的 API 地址。</li>
+      <li><b>本地隐私说明</b>：你的 API Key、参考图、预设贴纸及本地相册均保存在当前设备浏览器本地存储中，不会上传至作者服务器；调用生图接口时，请求仅直接发往你自行填写的 API 地址。</li>
     </ol>
   </div>
   <label class="agreeRow" id="discCheckWrap">
@@ -378,19 +404,22 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 const $=id=>document.getElementById(id);
 
 /* ---------- 版本、免责声明与一人一码后端配置 ---------- */
-const APP_VERSION='2026.12.27-v2';
+const APP_VERSION='2026.12.28-v2.1';
 const DISCLAIMER_VER='2026.12.27';
 const CHANGELOG=[
+  {ver:'v2.1 · 2026.12.28',items:[
+    '放开生图提示词字数限制：穿搭/动作补充框支持最多 2000 字，自定义场景描述支持最多 1000 字',
+    '新增「预设贴纸库」：支持一次多选上传常用贴纸、本地长期保存、点击改短名、点缩略图一键贴上',
+    '手写/打字页新增「✎ 改字」：点选已有文字可直接修改文案、笔刷、颜色和位置'
+  ]},
   {ver:'v2.0 · 2026.12.27',items:[
     '新增「自定义场景」，可随时新建、保存并管理自己的专属拍摄场景按钮',
     '新增 5 种时间戳样式：经典橘红 / 复古白字 / 手写日期 / 暗红印章 / 极简坐标',
     '新增 8 款网感胶片生图滤镜风格（千禧 CCD / 富士清透 / 柯达暖阳 / 宝丽来复古 / 港风夜色 / 直闪派对 / 黑白银盐），并保留经典撕拉片微调',
     '成片后期滤镜扩充至 10 款（新增富士青、柯达暖、千禧 CCD、拍立得、黑白银盐）',
-    '加强快门与撕拉音效外放响度，新增「🔊 试听」一键试音',
-    '新增使用须知与免责声明弹窗、更新公告弹窗，并接入一人一码激活验证机制'
+    '加强快门与撕拉音效外放响度，新增「🔊 试听」一键试音'
   ]}
 ];
-/* 部署好 Cloudflare Worker 后，把下面的 workerUrl 改成你的 Worker 域名（如 https://peel-auth.xxx.workers.dev）即可正式启用全网一人一码核销；留空时仅作预览过渡 */
 const AUTH_CFG={
   workerUrl:'https://snowy-leaf-dea3peel-auth.2776520369.workers.dev',
   previewCode:'VV2026'
@@ -474,7 +503,7 @@ cfg.api=Object.assign({proto:'chat',base:'',key:'',model:'',size:'auto'},cfg.api
 if(!['over','none'].includes(cfg.exposure))cfg.exposure='over';
 if(!['normal','low'].includes(cfg.pixel))cfg.pixel='low';
 
-let cur=null,sel=null,im={},busy=false,timer=0,start=0,P=null,drag=null,anim=false;
+let cur=null,sel=null,im={},busy=false,timer=0,start=0,P=null,drag=null,anim=false,presets=[];
 let refHim='',refMe='';
 const persist=()=>{try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}};
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -509,7 +538,7 @@ function isLicensed(){
 function showLogModal(forceSave){
   const box=$('logContent');box.innerHTML='';
   CHANGELOG.forEach(c=>{
-    const h=document.createElement('div');h.style.cssText='font-weight:600;margin:4px 0 8px;color:#1c1c1d';h.textContent=c.ver;box.appendChild(h);
+    const h=document.createElement('div');h.style.cssText='font-weight:600;margin:8px 0 6px;color:#1c1c1d';h.textContent=c.ver;box.appendChild(h);
     const ul=document.createElement('ul');
     c.items.forEach(it=>{const li=document.createElement('li');li.textContent=it;ul.appendChild(li)});
     box.appendChild(ul);
@@ -578,15 +607,19 @@ function bootGate(){
 $('openLogBtn').onclick=()=>showLogModal(false);
 $('openDiscBtn').onclick=()=>showDiscModal(false);
 
-/* ---------- 存储 ---------- */
-let mem=[];
-const dbp=new Promise(res=>{try{const r=indexedDB.open('peel_web',1);r.onupgradeneeded=e=>{const d=r.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p',{keyPath:'id'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+/* ---------- 存储（相册 + 参考图 + 预设贴纸库） ---------- */
+let mem=[],memStk=[];
+const dbp=new Promise(res=>{try{const r=indexedDB.open('peel_web',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p',{keyPath:'id'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('stk'))d.createObjectStore('stk',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
 async function tx(store,mode,fn){const db=await dbp;if(!db)return null;return new Promise((ok,no)=>{const t=db.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
 async function put(o){mem=mem.filter(x=>x.id!==o.id).concat(o);try{await tx('p','readwrite',s=>s.put(o))}catch(e){toast('空间不够了，请先把照片存到手机')}}
 async function all(){let a=null;try{a=await tx('p','readonly',s=>s.getAll())}catch(e){}return (a||mem).slice().sort((x,y)=>y.id-x.id)}
 async function dropRec(id){mem=mem.filter(x=>x.id!==id);try{await tx('p','readwrite',s=>s.delete(id))}catch(e){}}
 async function setKV(k,v){try{await tx('kv','readwrite',s=>v?s.put(v,k):s.delete(k))}catch(e){}}
 async function getKV(k){try{return await tx('kv','readonly',s=>s.get(k))}catch(e){return null}}
+
+async function putStk(o){memStk=memStk.filter(x=>x.id!==o.id).concat(o);try{await tx('stk','readwrite',s=>s.put(o))}catch(e){toast('预设贴纸存不下了')}}
+async function allStk(){let a=null;try{a=await tx('stk','readonly',s=>s.getAll())}catch(e){}return (a||memStk).slice().sort((x,y)=>x.id-y.id)}
+async function dropStk(id){memStk=memStk.filter(x=>x.id!==id);try{await tx('stk','readwrite',s=>s.delete(id))}catch(e){}}
 
 /* ---------- 构图：照片缩放与上下左右 ---------- */
 function photoRect(rec,W,H){
@@ -741,6 +774,24 @@ function place(it,pos,size){
   const w=it.w*it.s/2,h=it.h*it.s/2;
   if(pos==='back'){it.x=380;it.y=540;return}
   it.x=pos[1]==='l'?84+w:676-w;it.y=pos[0]==='t'?82+h:(it.h*it.s<80?906:900-h);
+}
+function avoidOverlap(it,list){
+  const same=list.filter(o=>o!==it&&o.side===it.side);
+  for(let step=0;step<6;step++){
+    const hit=same.some(o=>Math.hypot(o.x-it.x,o.y-it.y)<82);
+    if(!hit)break;
+    if(it.side==='b'){
+      const offs=[0,-135,135,-245,245,-330];
+      it.y=Math.max(120,Math.min(860,540+(offs[(step+1)%offs.length]||0)));
+    }else{
+      const dy=(it.pos&&it.pos[0]==='t')?92:-92;
+      it.y=Math.max(90,Math.min(895,it.y+dy));
+      if(it.y<=95||it.y>=890){
+        const dx=(it.pos&&it.pos[1]==='l')?120:-120;
+        it.x=Math.max(90,Math.min(670,it.x+dx));
+      }
+    }
+  }
 }
 function migrate(rec){
   rec.items=rec.items||[];
@@ -940,7 +991,7 @@ async function generateViaAPI(prompt,refs){
 }
 function extractImg(t){
   if(!t)return '';
-  const b=t.match(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+\/=\s]+/);if(b)return b[0].replace(/\s+/g,'');
+  const b=t.match(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/);if(b)return b[0].replace(/\s+/g,'');
   const md=t.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);if(md)return md[1];
   const u=t.match(/https?:\/\/[^\s"'<>)]+/);return u?u[0]:'';
 }
@@ -1024,7 +1075,7 @@ function options(){const set=(k,v)=>{cfg[k]=v;persist();options()};
   }
   const curLook=LOOKS.find(l=>l.id===cfg.look)||LOOKS[0];
   $('styleTip').textContent=curLook.tip;
-  $('extra').placeholder=cfg.look==='custom'?'自写滤镜、色调、画质、穿搭和表情（不保证有胶片感）':'穿什么、什么姿势、什么表情……';
+  $('extra').placeholder=cfg.look==='custom'?'自写滤镜、色调、画质、穿搭和表情（支持长段细节描述，不保证有胶片感）':'穿什么、什么姿势、什么表情……（支持长段细节描述）';
 }
 options();
 
@@ -1176,7 +1227,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
   requestAnimationFrame(step);
 };
 
-/* ---------- 成片：3D、滤镜、边框、手写 ---------- */
+/* ---------- 成片：3D、滤镜、边框、手写、预设贴纸 ---------- */
 let ry=0,rx=0,vy=0,front=null,writing=false,cropping=false,spinning=0;
 const cFt=$('ft').firstElementChild,cBk=$('bk').firstElementChild;
 function paint(cvs,rec,side){const x=cvs.getContext('2d');x.clearRect(0,0,760,970);x.drawImage(face(rec,side,front),0,0)}
@@ -1213,7 +1264,7 @@ function syncStudio(){
   chips('sStamp',[[1,'时间戳 开'],[0,'时间戳 关']],cur.stamp?1:0,k=>{cur.stamp=!!k;rebuild();syncStudio()});
   $('sStampStyle').style.display=cur.stamp?'flex':'none';
   chips('sStampStyle',STAMPS,cur.stampStyle||'orange',k=>{cur.stampStyle=k;rebuild();syncStudio()});
-  syncItems();syncCrop();
+  syncItems();syncCrop();renderPresetLib();
   $('seal').textContent=cur.sealed?'已塑封':'塑封';$('seal').disabled=!!cur.sealed;
   $('mkBtn').textContent=cur.card?'从卡套取出':'做成小卡';
 }
@@ -1286,10 +1337,11 @@ function face_(side){const want=side==='b';if(isBack()!==want){ry+=180;SFX.flip(
 function syncItems(){
   const box=$('items');box.innerHTML='';
   if(!cur.items.includes(sel))sel=null;
-  cur.items.forEach((it,n)=>{const b=document.createElement('button');b.className='chip'+(it===sel?' on':'');b.textContent=`${n+1}. ${it.src?'贴纸':it.text!=null?it.text.replace(/\n/g,' ').slice(0,6):'手写'}`;b.onclick=()=>{sel=it;face_(it.side);syncItems()};box.appendChild(b)});
+  cur.items.forEach((it,n)=>{const b=document.createElement('button');b.className='chip'+(it===sel?' on':'');b.textContent=`${n+1}. ${it.src?(it.name||'贴纸'):it.text!=null?it.text.replace(/\n/g,' ').slice(0,6):'手写'}`;b.onclick=()=>{sel=it;face_(it.side);syncItems()};box.appendChild(b)});
   const lock=locked();
   $('byHand').disabled=$('byType').disabled=$('addStk').disabled=lock;
   $('edit').style.display=sel&&!lock?'':'none';
+  $('eEditTxt').style.display=sel&&sel.text!=null&&!lock?'':'none';
   $('penTip').textContent=cur.card?'在卡套里啦，想改先到「收藏」取出来':cur.sealed?'已经塑封，改不了了':cur.items.length?'相纸上单指拖动，双指缩放旋转':'贴到正面四角或背面';
   if(sel){$('rs').value=sel.s*100;$('rr').value=sel.r||0;
     chips('ePos',POS,sel.pos,k=>{place(sel,k,sel.size);redraw();commit(cur);face_(sel.side);syncItems();SFX.pop()})}
@@ -1297,11 +1349,72 @@ function syncItems(){
 $('rs').oninput=e=>{sel.s=e.target.value/100;repaint();every('rs',90,SFX.tick)};
 $('rr').oninput=e=>{sel.r=+e.target.value;repaint();every('rr',90,SFX.tick)};
 $('rs').onchange=$('rr').onchange=()=>commit(cur);
+$('eEditTxt').onclick=()=>{if(sel&&sel.text!=null&&!locked())openDesk(true,sel)};
 $('eDel').onclick=()=>{cur.items=cur.items.filter(i=>i!==sel);sel=null;SFX.peel();redraw();commit(cur);syncItems()};
 $('addStk').onclick=()=>$('stkFile').click();
-$('stkFile').onchange=e=>{const f=e.target.files[0],rec=cur;e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const i=await load(rd.result),k=Math.min(1,480/Math.max(i.width,i.height)),c=mk(Math.round(i.width*k),Math.round(i.height*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);const src=c.toDataURL('image/png');await loadStk(src);if(cur!==rec)return;const it={src,r:0};measure(it);place(it,'tr',.8);rec.items.push(it);sel=it;redraw();commit(rec);face_('f');syncItems();SFX.pop()}catch(x){toast('这张图读不了')}};rd.readAsDataURL(f)};
+$('stkFile').onchange=e=>{const f=e.target.files[0],rec=cur;e.target.value='';if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const i=await load(rd.result),k=Math.min(1,480/Math.max(i.width,i.height)),c=mk(Math.round(i.width*k),Math.round(i.height*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);const src=c.toDataURL('image/png');await loadStk(src);if(cur!==rec)return;const it={src,r:0,name:f.name.replace(/\.[^.]+$/,'').slice(0,10)||'贴纸'};measure(it);place(it,'tr',.8);avoidOverlap(it,rec.items);rec.items.push(it);sel=it;redraw();commit(rec);face_('f');syncItems();SFX.pop()}catch(x){toast('这张图读不了')}};rd.readAsDataURL(f)};
 
-/* 题字台 */
+/* ---------- 预设贴纸库 ---------- */
+async function stickFromPreset(p,pos='tr',size=.8,rot=0){
+  if(!cur||locked())return;
+  await loadStk(p.src);
+  const it={src:p.src,name:p.name,r:rot};
+  measure(it);place(it,pos,size);avoidOverlap(it,cur.items);
+  cur.items.push(it);sel=it;redraw();commit(cur);face_(it.side);syncItems();SFX.pop();
+}
+let renamingPreset=null;
+function renderPresetLib(){
+  const box=$('stkLib');box.innerHTML='';
+  if(!presets.length){
+    $('stkTip').textContent='点右上角添加常用贴纸，以后可随时点缩略图一键贴上';
+    return;
+  }
+  $('stkTip').textContent='点缩略图直接贴 · 点名字可改名 · 透明底 PNG 效果最好';
+  presets.forEach(p=>{
+    const card=document.createElement('div');card.className='stkCard';
+    const del=document.createElement('button');del.className='stkDel';del.type='button';del.textContent='×';
+    del.onclick=async e=>{e.stopPropagation();await dropStk(p.id);presets=presets.filter(x=>x.id!==p.id);renderPresetLib()};
+    const thumb=document.createElement('div');thumb.className='stkThumb';
+    const img=new Image();img.src=p.src;thumb.appendChild(img);
+    thumb.onclick=()=>{if(locked())return toast(cur.card?'先从卡套取出来':'已经塑封啦');stickFromPreset(p)};
+    const nm=document.createElement('div');nm.className='stkName';nm.textContent=p.name||'贴纸';
+    nm.onclick=e=>{e.stopPropagation();renamingPreset=p;$('nmInput').value=p.name||'';$('nameModal').classList.add('on');$('nmInput').focus()};
+    card.appendChild(del);card.appendChild(thumb);card.appendChild(nm);box.appendChild(card);
+  });
+}
+$('nmX').onclick=()=>{$('nameModal').classList.remove('on');renamingPreset=null};
+$('nmSave').onclick=async()=>{
+  if(!renamingPreset)return;
+  const v=$('nmInput').value.trim();if(!v)return toast('填个名字');
+  renamingPreset.name=v;await putStk(renamingPreset);
+  $('nameModal').classList.remove('on');renamingPreset=null;renderPresetLib();toast('已改名');
+};
+$('addPreset').onclick=()=>$('presetFile').click();
+$('presetFile').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';
+  if(!files.length)return;
+  let added=0,lastP=null;
+  for(const f of files){
+    try{
+      const data=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(f)});
+      const i=await load(data),k=Math.min(1,480/Math.max(i.width,i.height)),c=mk(Math.round(i.width*k),Math.round(i.height*k));
+      c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+      const src=c.toDataURL('image/png');
+      await loadStk(src);
+      const rawName=f.name.replace(/\.[^.]+$/,'').replace(/^(Photo|Image|IMG|Sticker)[_-]?/i,'').slice(0,10);
+      const p={id:Date.now()+added,name:rawName||('贴纸'+(presets.length+1)),src,createdAt:Date.now()};
+      await putStk(p);presets.push(p);lastP=p;added++;
+    }catch(err){}
+  }
+  renderPresetLib();
+  if(added===1&&lastP){
+    renamingPreset=lastP;$('nmInput').value=lastP.name;$('nameModal').classList.add('on');
+  }else if(added>1)toast(`已存 ${added} 张预设贴纸`);
+  else toast('贴纸没读出来');
+};
+allStk().then(list=>{presets=list;renderPresetLib()});
+
+/* 题字台（支持新建与修改已有打字） */
 let d=null,ink=null;
 const pad=$('pad'),pg=pad.getContext('2d');
 function padDraw(){
@@ -1312,16 +1425,21 @@ function padDraw(){
   if(d.type?!$('words').value.trim():!d.strokes.length){pg.fillStyle='#999';pg.font='22px sans-serif';pg.textAlign='center';pg.fillText(d.type?'在下面打字，这里预览':'在这里写字或画画',340,176)}
 }
 function deskSync(){
-  chips('dPen',Object.keys(PENS).map(k=>[k,PENS[k][0]]),d.pen,k=>{d.pen=k;d.color=PENS[k][1][0];deskSync()});
+  chips('dPen',Object.keys(PENS).map(k=>[k,PENS[k][0]]),d.pen,k=>{d.pen=k;if(!PENS[k][1].includes(d.color))d.color=PENS[k][1][0];deskSync()});
   const c=$('dColor');c.innerHTML='';PENS[d.pen][1].forEach(v=>{const b=document.createElement('button');b.className='dot'+(v===d.color?' on':'');b.style.background=v;b.onclick=()=>{d.color=v;deskSync()};c.appendChild(b)});
   chips('dPos',POS,d.pos,k=>{d.pos=k;deskSync()});chips('dSize',SIZES,d.size,k=>{d.size=k;deskSync()});
   padDraw();
 }
-function openDesk(type){
-  if(cur.sealed||cur.card)return;SFX.pop();
-  d={type,pen:d?d.pen:'gel',color:d?d.color:PENS.gel[1][0],pos:d?d.pos:'br',size:d?d.size:.8,strokes:[]};
-  $('dTitle').textContent=type?'type it.':'write it.';$('words').value='';
-  $('words').style.display=type?'':'none';$('padTools').style.display=type?'none':'';
+function openDesk(type,editItem=null){
+  if(locked())return;SFX.pop();
+  if(editItem){
+    d={type:true,editItem,pen:editItem.pen||'gel',color:editItem.color||PENS.gel[1][0],pos:editItem.pos||'br',size:editItem.size||.8,strokes:[]};
+    $('dTitle').textContent='edit it.';$('words').value=editItem.text||'';
+  }else{
+    d={type,editItem:null,pen:d?d.pen:'gel',color:d?d.color:PENS.gel[1][0],pos:d?d.pos:'br',size:d?d.size:.8,strokes:[]};
+    $('dTitle').textContent=type?'type it.':'write it.';$('words').value='';
+  }
+  $('words').style.display=d.type?'':'none';$('padTools').style.display=d.type?'none':'';
   $('desk').classList.add('on');deskSync();
 }
 $('byHand').onclick=()=>openDesk(false);$('byType').onclick=()=>openDesk(true);
@@ -1333,6 +1451,16 @@ $('pUndo').onclick=()=>{d.strokes.pop();padDraw()};
 $('pClear').onclick=()=>{d.strokes=[];padDraw()};
 $('dX').onclick=()=>$('desk').classList.remove('on');
 $('dOk').onclick=()=>{
+  if(d.editItem){
+    const txt=$('words').value.trim();if(!txt)return toast('还没打字呢');
+    const it=d.editItem,posChanged=it.pos!==d.pos||it.size!==d.size;
+    it.pen=d.pen;it.color=d.color;it.text=txt;
+    measure(it);
+    if(posChanged)place(it,d.pos,d.size);
+    else{it.side=d.pos==='back'?'b':'f';it.pos=d.pos;it.size=d.size}
+    sel=it;SFX.pop();$('desk').classList.remove('on');$('words').blur();redraw();commit(cur);face_(it.side);syncItems();
+    return;
+  }
   const it={pen:d.pen,color:d.color};
   if(d.type){it.text=$('words').value.trim();if(!it.text)return toast('还没打字呢')}
   else{if(!d.strokes.length)return toast('还没写呢');it.strokes=d.strokes.map(s=>s.slice())}
