@@ -9,9 +9,11 @@
 :root{--top:max(env(safe-area-inset-top,0px),20px);--bg:#f4f4f3;--card:#fff;--ink:#1c1c1d;--sub:#929294;--line:#e1e0e0}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;min-height:100vh;padding:calc(var(--top) + 60px) 20px calc(110px + env(safe-area-inset-bottom));overflow-x:hidden}
-header{position:fixed;left:0;right:0;top:0;height:calc(var(--top) + 48px);padding:var(--top) 22px 0;background:linear-gradient(var(--bg) 82%,rgba(244,244,243,0));z-index:4}
-header b{display:block;font:italic 400 21px Georgia,"Times New Roman",serif;line-height:24px;margin-top:6px}
-header span{font-size:9px;letter-spacing:5px;color:var(--sub)}
+header{position:fixed;left:0;right:0;top:0;height:calc(var(--top) + 48px);padding:var(--top) 22px 0;background:linear-gradient(var(--bg) 82%,rgba(244,244,243,0));z-index:4;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:4px}
+header b{display:block;font:italic 400 21px Georgia,"Times New Roman",serif;line-height:24px}
+header span{font-size:9px;letter-spacing:4px;color:var(--sub);display:block}
+.hdrTools{display:flex;gap:6px;align-items:center}
+.hdrBtn{padding:4px 10px;font-size:10px;letter-spacing:1px;color:var(--sub)}
 .view{display:none;max-width:400px;margin:0 auto;animation:in .35s ease}.view.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 15px;font-size:13px;cursor:pointer;transition:transform .15s}
@@ -23,6 +25,10 @@ button:active{transform:scale(.96)}button:disabled{opacity:.35}
 .row{display:flex;gap:7px;flex-wrap:wrap}
 .scroll{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.scroll::-webkit-scrollbar{display:none}.scroll button{flex:none}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chipWrap{display:inline-flex;align-items:center;position:relative}
+.chipDel{margin-left:-24px;margin-right:4px;border:0;background:none;padding:4px 7px;font-size:12px;color:var(--sub);z-index:1}
+.chip.on + .chipDel{color:rgba(255,255,255,.75)}
+.chipWrap .chip{padding-right:26px}
 textarea,input.field{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:13px;resize:none;margin-top:8px;-webkit-user-select:text;user-select:text}
 input.field{border-radius:12px;padding:10px 12px;font-size:14px}
 .note{font-size:11px;color:var(--sub);line-height:1.8;margin-top:10px;text-align:center}
@@ -74,7 +80,16 @@ input.field{border-radius:12px;padding:10px 12px;font-size:14px}
 /* 弹窗通用 */
 .modal{display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.35);align-items:flex-end}
 .modal.on{display:flex}
+.modal.center{align-items:center;justify-content:center;padding:20px;z-index:30;background:rgba(0,0,0,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .sheet{width:100%;max-height:calc(100% - var(--top) - 12px);overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:14px 18px calc(22px + env(safe-area-inset-bottom));animation:up .35s cubic-bezier(.2,.8,.2,1)}
+.dialog{width:100%;max-width:360px;max-height:82vh;overflow-y:auto;background:var(--bg);border-radius:24px;padding:22px 20px;box-shadow:0 24px 50px rgba(0,0,0,.28);animation:in .28s ease}
+.dialog h3{font:italic 400 20px Georgia,serif;margin-bottom:4px}
+.dialog .subtag{font-size:10px;letter-spacing:3px;color:var(--sub);margin-bottom:14px;display:block}
+.dialogBox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;font-size:12px;line-height:1.75;color:#444;max-height:42vh;overflow-y:auto}
+.dialogBox li{margin-left:16px;margin-bottom:6px}
+.agreeRow{display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-size:12px;line-height:1.5;color:var(--ink);cursor:pointer}
+.agreeRow input{margin-top:3px;accent-color:var(--ink);width:16px;height:16px;flex:none}
+.errText{font-size:12px;color:#b83939;margin-top:8px;min-height:18px;text-align:center}
 @keyframes up{from{transform:translateY(100%)}}
 .sheet .row{margin-top:10px;justify-content:center}
 #pad{display:block;width:100%;aspect-ratio:2/1;margin-top:10px;border-radius:16px;border:1px solid var(--line);touch-action:none}
@@ -131,7 +146,13 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 </style>
 </head>
 <body>
-<header><b>peel apart.</b><span>撕拉片相机 · By VV</span></header>
+<header>
+  <div><b>peel apart.</b><span>撕拉片相机 · By VV</span></div>
+  <div class="hdrTools">
+    <button class="hdrBtn" id="openLogBtn">更新</button>
+    <button class="hdrBtn" id="openDiscBtn">须知</button>
+  </div>
+</header>
 <div id="flash"></div>
 <div id="toast"></div>
 
@@ -190,17 +211,22 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <input type="file" id="refHimFile" accept="image/*" hidden>
   <input type="file" id="refMeFile" accept="image/*" hidden>
 
-  <div class="label">SCENE · 场景</div>
+  <div class="label">SCENE · 场景（支持自定义）</div>
   <div class="row" id="scenes"></div>
-  <div class="label">QUALITY · 成像质感</div>
-  <div class="row" id="exposures"></div>
+  <textarea id="customSceneBox" rows="2" maxlength="140" placeholder="写下自定义场景（如：天台晚霞、地铁车厢、深夜便利店门口……）" style="display:none"></textarea>
+
+  <div class="label">STYLE · 滤镜风格与成像质感</div>
+  <div class="row" id="looks"></div>
+  <div class="row" id="exposures" style="margin-top:7px"></div>
   <div class="row" id="pixels" style="margin-top:7px"></div>
-  <div class="row" style="margin-top:7px"><button class="chip" id="noStyleBtn">都不选 · 自写质感</button></div>
   <div class="note" id="styleTip" style="margin-top:6px;text-align:left"></div>
-  <textarea id="extra" rows="2" maxlength="200" placeholder="穿什么、什么姿势、什么表情……"></textarea>
+  <textarea id="extra" rows="2" maxlength="220" placeholder="穿什么、什么姿势、什么表情……"></textarea>
+
   <div class="label">TIME · 白天还是黑夜</div><div class="row" id="times"></div>
   <div class="label">SIZE · 相纸尺寸</div><div class="row" id="fmts"></div>
-  <div class="label">EXTRA · 时间戳与音效</div><div class="row" id="opts"></div>
+  <div class="label">EXTRA · 时间戳样式与音效</div>
+  <div class="row" id="opts"></div>
+  <div class="row" id="stampStyles" style="margin-top:7px"></div>
 </section>
 
 <section class="view" id="vDark">
@@ -216,7 +242,7 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
     <div class="flipbar"><div class="note">左右滑动转一圈</div><button id="flipBtn">↻ 翻面</button></div>
     <div class="tabs" id="tabs"><button data-p="pFilter" class="on">滤镜</button><button data-p="pFrame">边框</button><button data-p="pCrop">构图</button><button data-p="pPen">手写</button><button data-p="pStk">贴纸</button><button data-p="pMore">收藏</button></div>
     <div class="panel on" id="pFilter"><div class="scroll" id="filters"></div></div>
-    <div class="panel" id="pFrame"><div class="row" id="frames"></div><div class="sub">相纸尺寸</div><div class="row" id="sFmt"></div><div class="row" id="sStamp"></div><input type="file" id="upload" accept="image/*" hidden></div>
+    <div class="panel" id="pFrame"><div class="row" id="frames"></div><div class="sub">相纸尺寸</div><div class="row" id="sFmt"></div><div class="sub">时间戳</div><div class="row" id="sStamp"></div><div class="row" id="sStampStyle"></div><input type="file" id="upload" accept="image/*" hidden></div>
     <div class="panel" id="pCrop">
       <div class="slider">缩放<input type="range" id="pz" min="50" max="250"></div><div class="slider">左右<input type="range" id="px" min="-80" max="80"></div><div class="slider">上下<input type="range" id="py" min="-80" max="80"></div>
       <div class="row" style="justify-content:center;margin-top:8px"><button id="pzReset">复位</button></div>
@@ -248,6 +274,15 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <div id="spin"><div id="box"><div id="knob"></div><div id="well"><div id="leaves"></div></div></div><div class="note" style="margin-top:16px">左右滑动或点旋钮翻页，点照片打开</div></div>
   <div class="note" id="empty">相册还是空的</div>
 </section>
+
+<!-- 自定义场景弹窗 -->
+<div class="modal" id="sceneModal"><div class="sheet">
+  <div class="row" style="justify-content:space-between;margin:0"><button id="scX">取消</button><b style="font:italic 400 17px Georgia,serif;align-self:center">new scene.</b><button class="dark" id="scSave">保存</button></div>
+  <div class="label" style="margin-top:14px">SHORT NAME · 场景按钮名（最多6字）</div>
+  <input class="field" id="scName" maxlength="8" placeholder="例如：天台日落 / 便利店">
+  <div class="label">PROMPT · 场景画面描述</div>
+  <textarea id="scDesc" rows="3" maxlength="140" placeholder="例如：傍晚城市天台，橘粉色晚霞逆光，风吹乱头发，靠在栏杆边看镜头"></textarea>
+</div></div>
 
 <div class="modal" id="apiModal"><div class="sheet">
   <div class="row" style="justify-content:space-between;margin:0"><button id="apiX">取消</button><b style="font:italic 400 17px Georgia,serif;align-self:center">image api.</b><button class="dark" id="apiSave">保存</button></div>
@@ -281,6 +316,49 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <img id="saveImg" alt="">
 </div></div>
 
+<!-- 免责声明弹窗 -->
+<div class="modal center" id="discModal"><div class="dialog">
+  <h3>notice & terms.</h3>
+  <span class="subtag">使用须知与免责声明</span>
+  <div class="dialogBox">
+    <ol>
+      <li><b>肖像与隐私安全</b>：严禁上传、使用或生成<strong>非本人或未经明确授权的他人照片</strong>（包括但不限于明星、网友、他人证件照或私密影像）。</li>
+      <li><b>禁止商业用途</b>：本网页工具及生成图片仅限个人娱乐、纪念与学习体验，<strong>严禁用于任何商业用途</strong>、有偿代拍、违法违规或侵权传播。</li>
+      <li><b>责任自负</b>：使用者因上传图片、编写提示词或传播生成作品引发的一切肖像权、版权及其他法律纠纷，均由使用者自行承担全部责任，与作者无关。</li>
+      <li><b>本地隐私说明</b>：你的 API Key、参考图及本地相册均保存在当前设备浏览器本地存储中，不会上传至作者服务器；调用生图接口时，请求仅直接发往你自行填写的 API 地址。</li>
+    </ol>
+  </div>
+  <label class="agreeRow" id="discCheckWrap">
+    <input type="checkbox" id="discCheck">
+    <span>我已阅读并承诺遵守以上条款（不上传未授权照片、不用于商业用途）</span>
+  </label>
+  <div class="row" style="margin-top:16px;justify-content:flex-end">
+    <button class="dark" id="discOk" style="width:100%" disabled>同意并继续</button>
+  </div>
+</div></div>
+
+<!-- 激活码门禁弹窗 -->
+<div class="modal center" id="authModal"><div class="dialog">
+  <h3>unlock camera.</h3>
+  <span class="subtag">激活码验证 · 一码限解锁一人</span>
+  <p style="font-size:12px;line-height:1.7;color:#555;margin-bottom:8px" id="authDesc">请输入专属激活码解锁使用。激活码与当前设备绑定，核销后仅限本人本设备使用，无法在其他设备重复兑换。</p>
+  <input class="field" id="authCodeInput" placeholder="输入激活码（例如 PEEL-XXXX-XXXX）" autocomplete="off" autocapitalize="characters">
+  <div class="errText" id="authErr"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="dark" id="authSubmit" style="width:100%">验证并解锁</button>
+  </div>
+</div></div>
+
+<!-- 更新日志弹窗 -->
+<div class="modal center" id="logModal"><div class="dialog">
+  <h3>what’s new.</h3>
+  <span class="subtag" id="logVerTag">版本更新说明</span>
+  <div class="dialogBox" id="logContent"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="dark" id="logOk" style="width:100%">知道了</button>
+  </div>
+</div></div>
+
 <div id="lam">
   <div class="zone" id="zin"><img id="lin" alt=""></div>
   <div id="machine"><b>seal.</b><span>LAMINATOR</span><i id="lamp"></i></div>
@@ -298,8 +376,36 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 
 <script>
 const $=id=>document.getElementById(id);
+
+/* ---------- 版本、免责声明与一人一码后端配置 ---------- */
+const APP_VERSION='2026.12.27-v2';
+const DISCLAIMER_VER='2026.12.27';
+const CHANGELOG=[
+  {ver:'v2.0 · 2026.12.27',items:[
+    '新增「自定义场景」，可随时新建、保存并管理自己的专属拍摄场景按钮',
+    '新增 5 种时间戳样式：经典橘红 / 复古白字 / 手写日期 / 暗红印章 / 极简坐标',
+    '新增 8 款网感胶片生图滤镜风格（千禧 CCD / 富士清透 / 柯达暖阳 / 宝丽来复古 / 港风夜色 / 直闪派对 / 黑白银盐），并保留经典撕拉片微调',
+    '成片后期滤镜扩充至 10 款（新增富士青、柯达暖、千禧 CCD、拍立得、黑白银盐）',
+    '加强快门与撕拉音效外放响度，新增「🔊 试听」一键试音',
+    '新增使用须知与免责声明弹窗、更新公告弹窗，并接入一人一码激活验证机制'
+  ]}
+];
+/* 部署好 Cloudflare Worker 后，把下面的 workerUrl 改成你的 Worker 域名（如 https://peel-auth.xxx.workers.dev）即可正式启用全网一人一码核销；留空时仅作预览过渡 */
+const AUTH_CFG={
+  workerUrl:'',
+  previewCode:'VV2026'
+};
+
 const MODES=[['both','合照'],['him','只拍他'],['me','只拍我']];
-const SCENES=[['白墙','浅灰白墙前的正面半身照，像证件写真，安静地看镜头'],['窗边','在窗边，两人靠得很近或人物靠着窗'],['车里','坐在车里，窗外是模糊的街景'],['海边','海边，风吹起头发'],['家里','在家里，家居服，松弛的生活感'],['雪天','下雪的街头，围着围巾'],['自由','']];
+const PRESET_SCENES=[
+  ['白墙','浅灰白墙前的正面半身照，像证件写真，安静地看镜头'],
+  ['窗边','在窗边，两人靠得很近或人物靠着窗'],
+  ['车里','坐在车里，窗外是模糊的街景'],
+  ['海边','海边，风吹起头发'],
+  ['家里','在家里，家居服，松弛的生活感'],
+  ['雪天','下雪的街头，围着围巾'],
+  ['自由','']
+];
 const EXPOSURES=[['over','微曝光'],['none','不曝光']];
 const PIXELS=[['normal','正常像素'],['low','低像素']];
 const PRESETS={
@@ -308,7 +414,28 @@ const PRESETS={
   none_low:'撕拉片即时成像写真（peel-apart instant film）。竖构图 3:4，半身近景，主体居中。质感要求：自然均匀光线，曝光正常不过曝，高光克制不刺眼、明暗层次柔和；整体冷调偏灰紫，低饱和，黑色发灰不死黑；轻微失焦柔软、低解析度、明显胶片细颗粒，像老相纸扫描件。不要高清锐利的数码感，不要 HDR，不要电影调色，画面中不要任何文字、边框、水印。',
   none_normal:'撕拉片即时成像写真（peel-apart instant film）。竖构图 3:4，半身近景，主体居中。质感要求：自然均匀光线，曝光正常不过曝，保留清晰皮肤纹理与五官细节；整体保留淡淡撕拉片冷调与低饱和胶片感，黑色略柔和不死黑；正常像素清晰成像，不要刻意降画质糊化，不要过曝刺眼，不要艳丽数码锐化或 HDR，画面中不要任何文字、边框、水印。'
 };
-const FILTERS=[['none','原片'],['flash','白昼闪'],['idol','出道照'],['cream','奶霜'],['hk','旧港夜']];
+const LOOKS=[
+  {id:'peel',name:'经典撕拉片',tip:'原味撕拉片冷灰紫胶片感，可下方自由搭配曝光度与像素'},
+  {id:'ccd',name:'千禧 CCD',tip:'2000s 复古卡片机直闪出片，冷白清透肤色、微高光溢出与轻微老数码颗粒感',prompt:'2000s vintage CCD digital compact camera snapshot. Vertical 3:4 half-body portrait, subject centered. Lighting: harsh direct on-camera flash, clean luminous pale skin highlights with subtle highlight bloom, cool cyan-tinted highlights, slight flash shadow behind subject, authentic early-2000s compact digital sensor grain and slightly soft nostalgic resolution. No modern HDR, no text, no borders, no watermarks.'},
+  {id:'fuji',name:'富士清透',tip:'Fujifilm Superia / Pro 400H 日系空气感，奶白肤色、清透青绿与柔和高光',prompt:'Shot on Fujifilm Superia / Pro 400H 35mm film aesthetic. Vertical 3:4 half-body portrait, subject centered. Airy Japanese film look, luminous milky-soft skin tones, cool cyan-green subtle shadow cast, gentle pastel highlights, natural soft window or ambient light, fine organic film grain, creamy low-contrast rolloff. No harsh digital sharpening, no text, no borders, no watermarks.'},
+  {id:'kodak',name:'柯达暖阳',tip:'Kodak Portra 400 / Gold 200 温润琥珀暖调，奶油柔焦质感与温柔胶片颗粒',prompt:'Shot on Kodak Portra 400 / Gold 200 analog film aesthetic. Vertical 3:4 half-body portrait, subject centered. Warm golden-amber film color palette, creamy skin tones, soft flattering highlights, gentle nostalgic fade in shadows, delicate 35mm film grain, dreamy analog softness. No HDR, no digital oversharpening, no text, no borders, no watermarks.'},
+  {id:'polaroid',name:'宝丽来复古',tip:'Polaroid SX-70 / 600 即时成像味，微微褪色暖灰调、柔焦光晕与轻度暗角',prompt:'Authentic vintage Polaroid SX-70 instant film aesthetic. Vertical 3:4 half-body portrait, subject centered. Characteristic instant-film color shift with slightly warm faded highlights and cool greenish-grey lifted blacks, soft focus lens imperfection, subtle halation glow, light corner vignetting, gentle film grain. Do not draw any white frame or text inside the image, no watermarks.'},
+  {id:'hk90',name:'港风夜色',tip:'90年代王家卫风胶片质感，迷离霓虹绿红撞色、暗部颗粒与高光微光晕',prompt:'1990s Hong Kong cinema 35mm film aesthetic. Vertical 3:4 half-body portrait, subject centered. Moody cinematic tungsten and neon ambient lighting with subtle emerald-green shadows and warm magenta-amber highlights, organic film halation around bright lights, rich analog grain, expressive candid mood, gentle motion softness. No text, no borders, no watermarks.'},
+  {id:'flashparty',name:'直闪派对',tip:'机顶强直闪抓拍感，人物立体亮白通透，背景压暗出强烈现场抓拍氛围',prompt:'Candid instant flash snapshot aesthetic. Vertical 3:4 half-body portrait, subject centered. Strong direct on-camera flash freezing the subject in bright crisp light while the background falls off into deep atmospheric shadow, glossy natural skin highlights, slight color shift, authentic analog film grain, spontaneous candid energy. No text, no borders, no watermarks.'},
+  {id:'bw',name:'黑白银盐',tip:'Ilford HP5 黑白胶片，高级灰阶层次、细腻银盐颗粒与温柔暗角',prompt:'Classic Ilford HP5 400 black-and-white analog film portrait. Vertical 3:4 half-body portrait, subject centered. Rich silvery tonal range, luminous midtones, soft deep shadows without harsh crushing, fine organic silver-halide film grain, gentle vintage lens softness and subtle vignetting. No text, no borders, no watermarks.'},
+  {id:'custom',name:'都不选 · 自写',tip:'已关闭内置滤镜词，可直接在下方自写滤镜、色调与画质（不保证有胶片感）'}
+];
+const FILTERS=[
+  ['none','原片'],['flash','白昼闪'],['idol','出道照'],['cream','奶霜'],['hk','旧港夜'],
+  ['fuji','富士青'],['kodak','柯达暖'],['ccd','千禧CCD'],['polaroid','拍立得'],['bw','黑白银盐']
+];
+const STAMPS=[
+  ['orange','经典橘红'],
+  ['white','复古白字'],
+  ['script','手写日期'],
+  ['red','暗红印章'],
+  ['minimal','极简黑印']
+];
 const FRAMES={white:'#fbfbf9',black:'#161617',gray:'#c9c9c8',pink:'#efd9dc',blue:'#d5dfe8',rainbow:'linear-gradient(135deg,#f3b4b4,#f6d6a8,#f4efb0,#bfe3c0,#b5d4ee,#d2c0ec)'};
 const PENS={
   gel:['签字笔',['#1c1c1d','#26408f','#a8323e','#f4f4f4','#b9bbc0']],
@@ -332,11 +459,18 @@ const loadStk=async src=>{if(!STK.has(src))STK.set(src,await load(src))};
 
 const CFG_KEY='peel_web_cfg_v1';
 let savedCfg={};try{savedCfg=JSON.parse(localStorage.getItem(CFG_KEY)||'{}')}catch(e){}
-let cfg=Object.assign({mode:'both',scene:0,useBuiltIn:true,exposure:'over',pixel:'low',time:'day',fmt:'classic',album:'grid',api:{proto:'chat',base:'',key:'',model:'',size:'auto'}},savedCfg);
-if(!SCENES[cfg.scene])cfg.scene=0;
+let cfg=Object.assign({
+  mode:'both',scene:0,sceneKey:'',customScenes:[],customSceneText:'',
+  look:'peel',useBuiltIn:true,exposure:'over',pixel:'low',
+  time:'day',fmt:'classic',stamp:false,stampStyle:'orange',mute:false,album:'grid',
+  api:{proto:'chat',base:'',key:'',model:'',size:'auto'}
+},savedCfg);
+if(!Array.isArray(cfg.customScenes))cfg.customScenes=[];
+if(!cfg.sceneKey){cfg.sceneKey=PRESET_SCENES[cfg.scene]?'p_'+cfg.scene:'p_0'}
+if(!LOOKS.some(l=>l.id===cfg.look))cfg.look=cfg.useBuiltIn===false?'custom':'peel';
 cfg.time=cfg.time||'day';cfg.fmt=cfg.fmt||'classic';cfg.album=cfg.album||'grid';
+cfg.stampStyle=STAMPS.some(s=>s[0]===cfg.stampStyle)?cfg.stampStyle:'orange';
 cfg.api=Object.assign({proto:'chat',base:'',key:'',model:'',size:'auto'},cfg.api||{});
-if(typeof cfg.useBuiltIn!=='boolean')cfg.useBuiltIn=true;
 if(!['over','none'].includes(cfg.exposure))cfg.exposure='over';
 if(!['normal','low'].includes(cfg.pixel))cfg.pixel='low';
 
@@ -353,6 +487,96 @@ function toast(msg){
   const el=$('toast');el.textContent=msg;el.classList.add('on');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600);
 }
+
+/* ---------- 设备ID、免责声明、更新日志、一人一码 ---------- */
+function getDeviceId(){
+  const k='peel_device_id_v1';
+  let id='';try{id=localStorage.getItem(k)||''}catch(e){}
+  if(!id){
+    id='dev_'+(crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2,10)));
+    try{localStorage.setItem(k,id)}catch(e){}
+  }
+  return id;
+}
+function isLicensed(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('peel_license_v1')||'null');
+    if(!raw||!raw.code)return false;
+    if(AUTH_CFG.workerUrl)return raw.mode==='worker'&&raw.workerUrl===AUTH_CFG.workerUrl;
+    return true;
+  }catch(e){return false}
+}
+function showLogModal(forceSave){
+  const box=$('logContent');box.innerHTML='';
+  CHANGELOG.forEach(c=>{
+    const h=document.createElement('div');h.style.cssText='font-weight:600;margin:4px 0 8px;color:#1c1c1d';h.textContent=c.ver;box.appendChild(h);
+    const ul=document.createElement('ul');
+    c.items.forEach(it=>{const li=document.createElement('li');li.textContent=it;ul.appendChild(li)});
+    box.appendChild(ul);
+  });
+  $('logVerTag').textContent='版本 '+APP_VERSION;
+  $('logModal').classList.add('on');
+  $('logOk').onclick=()=>{
+    $('logModal').classList.remove('on');
+    if(forceSave)try{localStorage.setItem('peel_seen_ver',APP_VERSION)}catch(e){}
+  };
+}
+function showDiscModal(requireAgree,onDone){
+  const agreed=(()=>{try{return localStorage.getItem('peel_disclaimer_ok')===DISCLAIMER_VER}catch(e){return false}})();
+  $('discCheck').checked=agreed;
+  $('discOk').disabled=!agreed;
+  $('discOk').textContent=requireAgree?'同意并继续':'关闭';
+  $('discCheck').onchange=()=>{$('discOk').disabled=!$('discCheck').checked};
+  $('discModal').classList.add('on');
+  $('discOk').onclick=()=>{
+    if(!$('discCheck').checked)return;
+    try{localStorage.setItem('peel_disclaimer_ok',DISCLAIMER_VER)}catch(e){}
+    $('discModal').classList.remove('on');
+    if(onDone)onDone();
+  };
+}
+function showAuthModal(onDone){
+  $('authErr').textContent='';
+  $('authCodeInput').value='';
+  $('authDesc').textContent=AUTH_CFG.workerUrl
+    ?'请输入专属激活码解锁使用。激活码将与当前设备绑定，核销后仅限本人本设备使用，无法在其他设备重复兑换。'
+    :'当前暂未绑定后端验证地址，处于预览调试模式（可输入预览码 '+AUTH_CFG.previewCode+' 先行体验，绑定 Cloudflare Worker 后自动切换为全网严格一人一码）。';
+  $('authModal').classList.add('on');
+  const submit=async()=>{
+    const code=$('authCodeInput').value.trim().toUpperCase();
+    if(!code){$('authErr').textContent='请先输入激活码';return}
+    $('authErr').textContent='';
+    const deviceId=getDeviceId();
+    if(!AUTH_CFG.workerUrl){
+      if(code===AUTH_CFG.previewCode.toUpperCase()){
+        try{localStorage.setItem('peel_license_v1',JSON.stringify({code,mode:'preview',deviceId,at:Date.now()}))}catch(e){}
+        $('authModal').classList.remove('on');toast('已解锁预览模式');if(onDone)onDone();
+      }else{$('authErr').textContent='预览码不对，请确认后重试'}
+      return;
+    }
+    $('authSubmit').disabled=true;$('authSubmit').textContent='验证中…';
+    try{
+      const base=AUTH_CFG.workerUrl.replace(/\/+$/,'');
+      const r=await fetch(base+'/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,deviceId})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok)throw new Error(j.msg||`验证失败 (${r.status})`);
+      try{localStorage.setItem('peel_license_v1',JSON.stringify({code,mode:'worker',workerUrl:AUTH_CFG.workerUrl,deviceId,token:j.token||'',at:Date.now()}))}catch(e){}
+      $('authModal').classList.remove('on');toast('激活成功');if(onDone)onDone();
+    }catch(e){$('authErr').textContent=e&&e.message||'网络异常，请稍后再试'}
+    $('authSubmit').disabled=false;$('authSubmit').textContent='验证并解锁';
+  };
+  $('authSubmit').onclick=submit;
+  $('authCodeInput').onkeydown=e=>{if(e.key==='Enter')submit()};
+}
+function bootGate(){
+  let discOk=false,seenVer='';
+  try{discOk=localStorage.getItem('peel_disclaimer_ok')===DISCLAIMER_VER;seenVer=localStorage.getItem('peel_seen_ver')||''}catch(e){}
+  if(!discOk)return showDiscModal(true,bootGate);
+  if(!isLicensed())return showAuthModal(bootGate);
+  if(seenVer!==APP_VERSION)showLogModal(true);
+}
+$('openLogBtn').onclick=()=>showLogModal(false);
+$('openDiscBtn').onclick=()=>showDiscModal(false);
 
 /* ---------- 存储 ---------- */
 let mem=[];
@@ -374,9 +598,11 @@ function view(rec,W,H){
   const c=mk(W,H),r=photoRect(rec,W,H);c.getContext('2d').drawImage(im.photo,r.x,r.y,r.w,r.h);return c;
 }
 
-/* ---------- 冲印：按所选质感渲染 ---------- */
+/* ---------- 冲印：按所选质感与滤镜渲染 ---------- */
 function develop(rec,q){
-  const F=FMTS[rec.fmt]||FMTS.classic,W=F.w,H=F.h,useBuilt=rec.useBuiltIn!==false,isLow=useBuilt&&(rec.pixel||'low')==='low',isOver=useBuilt&&(rec.exposure||'over')==='over';
+  const F=FMTS[rec.fmt]||FMTS.classic,W=F.w,H=F.h;
+  const look=rec.look||(rec.useBuiltIn===false?'custom':'peel');
+  const isPeel=look==='peel',isLow=isPeel&&(rec.pixel||'low')==='low',isOver=isPeel&&(rec.exposure||'over')==='over';
   const c=mk(W,H),x=c.getContext('2d'),pic=view(rec,W,H);
   if(isLow){
     const sh=Math.round(400*H/W),small=mk(400,sh);cover(small.getContext('2d'),pic,0,0,400,sh,.2);
@@ -393,7 +619,7 @@ function develop(rec,q){
   const d=x.getImageData(0,0,W,H),a=d.data,r=rnd(rec.id),fade=1-q,f=rec.filter||'none';
   for(let i=0,p=0;i<a.length;i+=4,p++){
     let R=a[i],G=a[i+1],B=a[i+2];let l=.3*R+.59*G+.11*B;
-    if(useBuilt){
+    if(isPeel){
       R=l+(R-l)*.82;G=l+(G-l)*.82;B=l+(B-l)*.82;
       if(isOver){R=22+R*.95+5;G=22+G*.94+5;B=30+B*.95+9}
       else{R=12+R*.95;G=12+G*.94;B=18+B*.96}
@@ -404,13 +630,50 @@ function develop(rec,q){
     else if(f==='idol'){const s=(l/255)*(1-l/255)*70;R=R+s+9;G=G+s+3;B=B+s+7;R=l+(R-l)*1.1;B=l+(B-l)*1.05}
     else if(f==='cream'){R=R*.9+38;G=G*.9+32;B=(B*.83+28)}
     else if(f==='hk'){const t=l/255;R=(R-128)*1.18+128+t*26-6;G=(G-128)*1.1+128+(1-t)*14;B=(B-128)*1.05+128-t*22+(1-t)*10;const v=1-dist*.75;R*=v;G*=v;B*=v}
+    else if(f==='fuji'){const t=l/255;R=R*.92+10;G=G*.96+16+(1-t)*10;B=B*.98+14+(1-t)*12;R=l+(R-l)*.96}
+    else if(f==='kodak'){const t=l/255;R=R*1.04+14+t*8;G=G*1.0+10+t*4;B=B*.86+14;R=l+(R-l)*1.05}
+    else if(f==='ccd'){const k=1.12-dist*.65;R=(R-122)*1.16*k+128;G=(G-122)*1.16*k+132;B=(B-122)*1.18*k+142}
+    else if(f==='polaroid'){R=18+R*.86+10;G=22+G*.85+8;B=26+B*.82+4;R=l+(R-l)*.78;G=l+(G-l)*.78;B=l+(B-l)*.78;const v=1-dist*.55;R*=v;G*=v;B*=v}
+    else if(f==='bw'){const g=(l-128)*1.16+128;const v=1-dist*.5;R=G=B=g*v}
     if(rec.time==='night'){const v=1-dist*.5;R*=v;G*=v;B*=v*1.02}
     if(fade){R+=(196-R)*fade*.88;G+=(202-G)*fade*.88;B+=(176-B)*fade*.88}
-    const grainAmt=f==='hk'?34:(isLow?18:0);
+    const grainAmt=(f==='hk'||f==='bw')?30:(f==='ccd'||f==='polaroid'||isLow?18:0);
     const n=grainAmt?(r()-.5)*grainAmt:0;
     a[i]=R+n;a[i+1]=G+n;a[i+2]=B+n;
   }
   x.putImageData(d,0,0);return c;
+}
+function drawStamp(x,rec,L,R,B,F){
+  const t=new Date(rec.id),z=n=>String(n).padStart(2,'0');
+  const yy=String(t.getFullYear()).slice(2),yyyy=t.getFullYear(),mm=z(t.getMonth()+1),dd=z(t.getDate()),hh=z(t.getHours()),mi=z(t.getMinutes());
+  const st=rec.stampStyle||'orange';
+  x.save();
+  if(st==='orange'){
+    x.font='600 25px "Courier New",Courier,monospace';x.textAlign='right';
+    x.shadowColor='rgba(255,90,0,.9)';x.shadowBlur=6;x.fillStyle='#ffab4a';
+    x.fillText(`’${yy} ${mm} ${dd}  ${hh}:${mi}`,R-20,B-20);
+  }else if(st==='white'){
+    x.font='500 21px -apple-system,"PingFang SC",sans-serif';x.textAlign='right';
+    x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=5;x.fillStyle='rgba(255,255,255,.92)';
+    x.fillText(`${yyyy}.${mm}.${dd}`,R-22,B-22);
+  }else if(st==='script'){
+    const mos=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    x.font='italic 400 26px "Snell Roundhand",Georgia,serif';x.textAlign='right';
+    x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=5;x.fillStyle='#fffdf7';
+    x.fillText(`${mos[t.getMonth()]} ${t.getDate()}, ${yyyy}`,R-22,B-22);
+  }else if(st==='red'){
+    const txt=`${yyyy}-${mm}-${dd}`;
+    x.font='700 18px "Courier New",monospace';x.textAlign='center';x.textBaseline='middle';
+    const w=x.measureText(txt).width+20,bx=R-20-w,by=B-48;
+    x.strokeStyle='rgba(196,48,48,.86)';x.lineWidth=2.5;x.strokeRect(bx,by,w,30);
+    x.fillStyle='rgba(196,48,48,.9)';x.fillText(txt,bx+w/2,by+15);
+  }else{
+    const darkPaper=(rec.frame==='black');
+    x.font='500 18px "Courier New",monospace';x.textAlign='right';
+    x.fillStyle=darkPaper?'rgba(255,255,255,.72)':'rgba(40,40,44,.7)';
+    x.fillText(`${yy} / ${mm} / ${dd} · ${hh}:${mi}`,F.x+F.w,F.y+F.h+32);
+  }
+  x.restore();
 }
 /* 相纸正面 720×930 */
 function paper(rec,q){
@@ -420,7 +683,7 @@ function paper(rec,q){
   for(let i=0;i<2600;i++){x.fillStyle=r()<.5?'rgba(255,255,255,.18)':'rgba(0,0,0,.035)';x.fillRect(r()*720,r()*930,1.6,1.6)}
   const F=FMTS[rec.fmt]||FMTS.classic;x.drawImage(develop(rec,q),F.x,F.y);
   const P=photoRect(rec,F.w,F.h),L=F.x+Math.max(0,P.x),R=F.x+Math.min(F.w,P.x+P.w),B=F.y+Math.max(0,Math.min(F.h,P.y+P.h));
-  if(rec.stamp){const t=new Date(rec.id),z=n=>String(n).padStart(2,'0');x.save();x.font='600 25px "Courier New",Courier,monospace';x.textAlign='right';x.shadowColor='rgba(255,90,0,.9)';x.shadowBlur=6;x.fillStyle='#ffab4a';x.fillText(`’${String(t.getFullYear()).slice(2)} ${z(t.getMonth()+1)} ${z(t.getDate())}  ${z(t.getHours())}:${z(t.getMinutes())}`,R-20,B-20);x.restore()}
+  if(rec.stamp)drawStamp(x,rec,L,R,B,F);
   x.fillStyle='rgba(40,30,32,.28)';for(let i=L;i<R;i+=3)x.fillRect(i,B-.5-r(),3,r()*2.2);
   return c;
 }
@@ -511,31 +774,31 @@ function sleeveArt(x,W,H){
   x.restore();
 }
 
-/* ---------- 声音 ---------- */
+/* ---------- 声音（增强外放响度 + 试听） ---------- */
 let ac,last={};
 function getAC(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});return ac}catch(e){return null}}
 function unlockAC(){const c=getAC();if(!c)return;if(c.state==='suspended'){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);c.resume().catch(()=>{})}catch(e){}}}
 ['pointerdown','touchstart','click'].forEach(ev=>document.addEventListener(ev,unlockAC,{capture:true,passive:true}));
 const audio=()=>getAC();
-function hiss(dur,vol,freq,type='bandpass',delay=0,to){if(cfg.mute)return;try{const a=audio(),n=a.sampleRate*dur|0,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.min(1,i/200)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+delay;s.buffer=b;f.type=type;f.frequency.setValueAtTime(freq,t);if(to)f.frequency.linearRampToValueAtTime(to,t+dur);g.gain.value=vol;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t)}catch(e){}}
-function tone(freq,dur,vol,type='sine',delay=0,to){if(cfg.mute)return;try{const a=audio(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+function hiss(dur,vol,freq,type='bandpass',delay=0,to){if(cfg.mute)return;try{const a=audio(),n=a.sampleRate*dur|0,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.min(1,i/160)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+delay;s.buffer=b;f.type=type;f.frequency.setValueAtTime(freq,t);if(to)f.frequency.linearRampToValueAtTime(to,t+dur);g.gain.value=Math.min(1,vol*1.7);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t)}catch(e){}}
+function tone(freq,dur,vol,type='sine',delay=0,to){if(cfg.mute)return;try{const a=audio(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(Math.min(.95,vol*1.7),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur)}catch(e){}}
 const every=(k,ms,f)=>{if(Date.now()-(last[k]||0)>ms){last[k]=Date.now();f()}};
 const SFX={
-  shutter(){hiss(.03,.9,3200,'highpass');tone(150,.08,.3,'square');hiss(.05,.6,1800,'bandpass',.11)},
-  drop(){hiss(.4,.35,1400,'bandpass',0,500)},
-  roll(){for(let i=0;i<9;i++){tone(95,.05,.12,'sawtooth',i*.065);hiss(.05,.2,900,'bandpass',i*.065)}},
-  peel(){for(let i=0;i<10;i++)hiss(.07,.45,2200+Math.random()*2600,'bandpass',i*.05)},
-  ready(){tone(1180,.35,.14);tone(1760,.5,.1,'sine',.12)},
-  flip(){hiss(.28,.25,500,'bandpass',0,2600)},
-  page(){hiss(.16,.4,2400,'bandpass',0,900)},
-  tick(){tone(900,.035,.12,'square')},
-  pop(){tone(420,.1,.2,'sine',0,820)},
-  beep(){tone(1400,.09,.12);tone(1400,.09,.12,'sine',.14)},
-  hum(){tone(110,3.3,.08,'sawtooth');hiss(3.3,.12,600,'lowpass')},
-  slide(){hiss(.35,.3,3000,'highpass',0,5000)},
-  thock(){tone(240,.12,.35,'sine',0,90);hiss(.04,.3,1500)}
+  shutter(){hiss(.04,.95,3000,'highpass');tone(180,.09,.4,'square');hiss(.06,.7,1800,'bandpass',.1)},
+  drop(){hiss(.4,.45,1400,'bandpass',0,500)},
+  roll(){for(let i=0;i<9;i++){tone(105,.05,.18,'sawtooth',i*.065);hiss(.05,.28,900,'bandpass',i*.065)}},
+  peel(){for(let i=0;i<10;i++)hiss(.07,.52,2200+Math.random()*2600,'bandpass',i*.05)},
+  ready(){tone(1180,.35,.22);tone(1760,.5,.16,'sine',.12)},
+  flip(){hiss(.28,.35,500,'bandpass',0,2600)},
+  page(){hiss(.16,.48,2400,'bandpass',0,900)},
+  tick(){tone(900,.035,.16,'square')},
+  pop(){tone(420,.1,.26,'sine',0,820)},
+  beep(){tone(1400,.09,.18);tone(1400,.09,.18,'sine',.14)},
+  hum(){tone(110,3.3,.12,'sawtooth');hiss(3.3,.18,600,'lowpass')},
+  slide(){hiss(.35,.4,3000,'highpass',0,5000)},
+  thock(){tone(240,.12,.42,'sine',0,90);hiss(.04,.38,1500)}
 };
-const rip=()=>every('rip',60,()=>hiss(.07,.35,1600+Math.random()*1800));
+const rip=()=>every('rip',60,()=>hiss(.07,.45,1600+Math.random()*1800));
 document.addEventListener('click',e=>{if(e.target.closest('button'))SFX.tick()},true);
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
@@ -677,26 +940,92 @@ async function generateViaAPI(prompt,refs){
 }
 function extractImg(t){
   if(!t)return '';
-  const b=t.match(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/);if(b)return b[0].replace(/\s+/g,'');
+  const b=t.match(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+\/=\s]+/);if(b)return b[0].replace(/\s+/g,'');
   const md=t.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);if(md)return md[1];
   const u=t.match(/https?:\/\/[^\s"'<>)]+/);return u?u[0]:'';
 }
 
-/* ---------- 拍摄页 ---------- */
+/* ---------- 拍摄页与自定义场景 ---------- */
 function chips(box,list,sel,pick){const el=$(box);el.innerHTML='';list.forEach(([k,n])=>{const b=document.createElement('button');b.className='chip'+(k===sel?' on':'');b.textContent=n;b.onclick=()=>pick(k);el.appendChild(b)})}
+function activeScene(){
+  if(cfg.sceneKey==='free')return{name:'自由',desc:$('customSceneBox').value.trim()};
+  if(cfg.sceneKey.startsWith('c_')){
+    const c=cfg.customScenes.find(x=>'c_'+x.id===cfg.sceneKey);
+    if(c)return{name:c.name,desc:c.desc};
+  }
+  const idx=Number(cfg.sceneKey.replace('p_',''))||0;
+  const s=PRESET_SCENES[idx]||PRESET_SCENES[0];
+  return{name:s[0],desc:s[1]};
+}
+function renderScenes(){
+  const box=$('scenes');box.innerHTML='';
+  PRESET_SCENES.forEach((s,i)=>{
+    if(s[0]==='自由')return;
+    const key='p_'+i,b=document.createElement('button');
+    b.className='chip'+(cfg.sceneKey===key?' on':'');
+    b.textContent=s[0];
+    b.onclick=()=>{cfg.sceneKey=key;persist();options()};
+    box.appendChild(b);
+  });
+  cfg.customScenes.forEach(c=>{
+    const key='c_'+c.id,wrap=document.createElement('span');wrap.className='chipWrap';
+    const b=document.createElement('button');b.className='chip'+(cfg.sceneKey===key?' on':'');b.textContent=c.name;
+    b.onclick=()=>{cfg.sceneKey=key;persist();options()};
+    const del=document.createElement('button');del.className='chipDel';del.type='button';del.textContent='×';
+    del.onclick=e=>{
+      e.stopPropagation();
+      cfg.customScenes=cfg.customScenes.filter(x=>x.id!==c.id);
+      if(cfg.sceneKey===key)cfg.sceneKey='p_0';
+      persist();options();
+    };
+    wrap.appendChild(b);wrap.appendChild(del);box.appendChild(wrap);
+  });
+  const free=document.createElement('button');free.className='chip'+(cfg.sceneKey==='free'?' on':'');free.textContent='自由填写';
+  free.onclick=()=>{cfg.sceneKey='free';persist();options();$('customSceneBox').focus()};
+  box.appendChild(free);
+  const add=document.createElement('button');add.className='chip';add.textContent='＋ 存常用场景';
+  add.onclick=()=>{$('scName').value='';$('scDesc').value='';$('sceneModal').classList.add('on')};
+  box.appendChild(add);
+  $('customSceneBox').style.display=cfg.sceneKey==='free'?'':'none';
+}
+$('customSceneBox').value=cfg.customSceneText||'';
+$('customSceneBox').oninput=()=>{cfg.customSceneText=$('customSceneBox').value;persist()};
+$('scX').onclick=()=>$('sceneModal').classList.remove('on');
+$('scSave').onclick=()=>{
+  const name=$('scName').value.trim(),desc=$('scDesc').value.trim();
+  if(!name)return toast('填个场景名字');
+  if(!desc)return toast('写一下场景描述');
+  const item={id:Date.now(),name,desc};
+  cfg.customScenes.push(item);cfg.sceneKey='c_'+item.id;
+  persist();$('sceneModal').classList.remove('on');options();toast('已保存场景');
+};
+
 function options(){const set=(k,v)=>{cfg[k]=v;persist();options()};
   chips('times',Object.keys(TIMES).map(k=>[k,TIMES[k][0]]),cfg.time,k=>set('time',k));
   chips('fmts',Object.keys(FMTS).map(k=>[k,FMTS[k].n]),cfg.fmt,k=>set('fmt',k));
-  const o=$('opts');o.innerHTML='';[['时间戳',!!cfg.stamp,()=>set('stamp',!cfg.stamp)],['音效',!cfg.mute,()=>set('mute',!cfg.mute)]].forEach(([n,on,fn])=>{const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=n+(on?' 开':' 关');b.onclick=fn;o.appendChild(b)});
+  const o=$('opts');o.innerHTML='';
+  [['时间戳',!!cfg.stamp,()=>set('stamp',!cfg.stamp)],['音效',!cfg.mute,()=>{set('mute',!cfg.mute);if(!cfg.mute)setTimeout(()=>SFX.ready(),30)}]].forEach(([n,on,fn])=>{const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=n+(on?' 开':' 关');b.onclick=fn;o.appendChild(b)});
+  const testBtn=document.createElement('button');testBtn.className='chip';testBtn.textContent='🔊 试听';
+  testBtn.onclick=()=>{unlockAC();if(cfg.mute)return toast('音效开关处于关闭状态，请先开启');SFX.shutter();toast('已播放快门声（若无声请检查手机静音键）')};
+  o.appendChild(testBtn);
+  $('stampStyles').style.display=cfg.stamp?'flex':'none';
+  chips('stampStyles',STAMPS,cfg.stampStyle||'orange',k=>set('stampStyle',k));
+
   chips('modes',MODES,cfg.mode,k=>{cfg.mode=k;persist();options()});
-  chips('scenes',SCENES.map((s,i)=>[i,s[0]]),cfg.scene,k=>{cfg.scene=k;persist();options()});
-  chips('exposures',EXPOSURES,cfg.useBuiltIn?cfg.exposure:null,k=>{cfg.useBuiltIn=true;cfg.exposure=k;persist();options()});
-  chips('pixels',PIXELS,cfg.useBuiltIn?cfg.pixel:null,k=>{cfg.useBuiltIn=true;cfg.pixel=k;persist();options()});
-  $('noStyleBtn').className='chip'+(!cfg.useBuiltIn?' on':'');
-  $('styleTip').textContent=cfg.useBuiltIn?'已启用内置撕拉片质感（可在上方切换曝光与像素）':'已关闭内置质感，可自写滤镜、色调与画质（不保证有撕拉片质感）';
-  $('extra').placeholder=cfg.useBuiltIn?'穿什么、什么姿势、什么表情……':'自写滤镜、色调、画质、穿搭和表情（不保证有撕拉片质感）';
+  renderScenes();
+
+  chips('looks',LOOKS.map(l=>[l.id,l.name]),cfg.look,k=>{cfg.look=k;cfg.useBuiltIn=k==='peel';persist();options()});
+  const isPeel=cfg.look==='peel';
+  $('exposures').style.display=isPeel?'flex':'none';
+  $('pixels').style.display=isPeel?'flex':'none';
+  if(isPeel){
+    chips('exposures',EXPOSURES,cfg.exposure,k=>{cfg.exposure=k;persist();options()});
+    chips('pixels',PIXELS,cfg.pixel,k=>{cfg.pixel=k;persist();options()});
+  }
+  const curLook=LOOKS.find(l=>l.id===cfg.look)||LOOKS[0];
+  $('styleTip').textContent=curLook.tip;
+  $('extra').placeholder=cfg.look==='custom'?'自写滤镜、色调、画质、穿搭和表情（不保证有胶片感）':'穿什么、什么姿势、什么表情……';
 }
-$('noStyleBtn').onclick=()=>{cfg.useBuiltIn=!cfg.useBuiltIn;persist();options()};
 options();
 
 function go(v){['vShoot','vDark','vAlbum'].forEach(i=>$(i).classList.toggle('on',i===v));$('nShoot').classList.toggle('on',v!=='vAlbum');$('nAlbum').classList.toggle('on',v==='vAlbum');if(v!=='vDark'){clearInterval(timer);cur=null}if(v==='vShoot')$('camHome').appendChild($('camera'));scrollTo(0,0)}
@@ -706,7 +1035,7 @@ $('nAlbum').onclick=()=>{if(busy)return toast('等这张冲完');go('vAlbum');al
 async function shoot(){
   if(busy)return;
   if(!cfg.api.base||!cfg.api.key||!cfg.api.model){$('apiBtn').click();return toast('请先配置生图 API（或用传图做撕拉片）')}
-  const sc=SCENES[cfg.scene][1],ex=$('extra').value.trim(),mode=cfg.mode,label=SCENES[cfg.scene][0];
+  const act=activeScene(),sc=act.desc,ex=$('extra').value.trim(),mode=cfg.mode,label=act.name;
   if(!sc&&!ex)return toast('写一点想拍什么');
   const refs=[];
   if(mode==='both'){if(refHim)refs.push(refHim);if(refMe)refs.push(refMe)}
@@ -720,16 +1049,19 @@ async function shoot(){
   }else{
     who=refs.length?'画面里只有参考图中的我一个人，长相严格按照参考图中的形象':'画面里只有一个人';
   }
-  const prompt=cfg.useBuiltIn
-    ?`${PRESETS[cfg.exposure+'_'+cfg.pixel]} ${who}。${[sc,ex].filter(Boolean).join('。')}。`
-    :`竖构图 3:4，半身近景，主体居中。${who}。${[sc,ex].filter(Boolean).join('。')}。画面中不要出现任何文字、相框边框或水印。`;
+  let baseStyle='';
+  if(cfg.look==='peel')baseStyle=PRESETS[cfg.exposure+'_'+cfg.pixel];
+  else if(cfg.look==='custom')baseStyle='竖构图 3:4，半身近景，主体居中。画面中不要出现任何文字、相框边框或水印。';
+  else baseStyle=(LOOKS.find(l=>l.id===cfg.look)||{}).prompt||'';
+
+  const prompt=`${baseStyle} ${who}。${[sc,ex].filter(Boolean).join('。')}。`;
   const timed=`${prompt}${TIMES[cfg.time][1]}场景描述与时间冲突时，以这个时间为准。`;
   $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');SFX.shutter();buzz(30);
   busy=true;$('shoot').disabled=true;$('shoot').textContent='冲片中…';
   try{
     const raw=await generateViaAPI(timed,refs);
     const s=mk(900,1200);cover(s.getContext('2d'),raw,0,0,900,1200);
-    const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode,label,useBuiltIn:cfg.useBuiltIn,exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp};
+    const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode,label,look:cfg.look,useBuiltIn:cfg.look==='peel',exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp,stampStyle:cfg.stampStyle||'orange'};
     await put(rec);await open(rec);
   }catch(e){toast('没拍成：'+(e&&e.message||'请检查 API 地址、Key 或跨域支持'))}
   busy=false;$('shoot').disabled=false;$('shoot').textContent='按下快门';
@@ -744,7 +1076,7 @@ $('uploadPhoto').onchange=e=>{
     try{
       const raw=await load(rd.result),k=Math.min(1,1400/Math.max(raw.width,raw.height)),s=mk(Math.round(raw.width*k),Math.round(raw.height*k));s.getContext('2d').drawImage(raw,0,0,s.width,s.height);
       SFX.shutter();buzz(25);
-      const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode:'upload',label:'自己上传的照片',useBuiltIn:cfg.useBuiltIn,exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,stamp:!!cfg.stamp};
+      const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode:'upload',label:'自己上传的照片',look:cfg.look,useBuiltIn:cfg.look==='peel',exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp,stampStyle:cfg.stampStyle||'orange'};
       await put(rec);await open(rec);
     }catch(x){toast('这张图读不了')}
   };
@@ -872,13 +1204,15 @@ function studio(){
   $('del').textContent='丢掉';syncStudio();SFX.flip();
 }
 function syncStudio(){
-  const fl=$('filters');chips('filters',FILTERS,cur.filter||'none',k=>{cur.filter=k;rebuild();syncStudio()});fl.style.justifyContent='center';
+  const fl=$('filters');chips('filters',FILTERS,cur.filter||'none',k=>{cur.filter=k;rebuild();syncStudio()});fl.style.justifyContent='flex-start';
   const fr=$('frames');fr.innerHTML='';
   Object.keys(FRAMES).concat('custom').forEach(k=>{const b=document.createElement('button');b.className='dot'+((cur.frame||'white')===k?' on':'');
     if(k==='custom'){b.textContent='＋';if(cur.frameImg)b.style.background=`url(${cur.frameImg}) center/cover`}else b.style.background=FRAMES[k];
     b.onclick=()=>{if(k==='custom'&&(!cur.frameImg||cur.frame==='custom'))return $('upload').click();cur.frame=k;rebuild();syncStudio()};fr.appendChild(b)});
   chips('sFmt',Object.keys(FMTS).map(k=>[k,FMTS[k].n]),cur.fmt||'classic',k=>{cur.fmt=k;rebuild();syncStudio();SFX.page()});
   chips('sStamp',[[1,'时间戳 开'],[0,'时间戳 关']],cur.stamp?1:0,k=>{cur.stamp=!!k;rebuild();syncStudio()});
+  $('sStampStyle').style.display=cur.stamp?'flex':'none';
+  chips('sStampStyle',STAMPS,cur.stampStyle||'orange',k=>{cur.stampStyle=k;rebuild();syncStudio()});
   syncItems();syncCrop();
   $('seal').textContent=cur.sealed?'已塑封':'塑封';$('seal').disabled=!!cur.sealed;
   $('mkBtn').textContent=cur.card?'从卡套取出':'做成小卡';
@@ -993,7 +1327,7 @@ function openDesk(type){
 $('byHand').onclick=()=>openDesk(false);$('byType').onclick=()=>openDesk(true);
 $('words').oninput=padDraw;
 pad.onpointerdown=e=>{if(d.type)return;pad.setPointerCapture(e.pointerId);const p=pt(e,pad,680,340);ink=[[p.x,p.y]];d.strokes.push(ink);padDraw()};
-pad.onpointermove=e=>{if(!ink)return;every('pen',70,()=>hiss(.08,.12,4200));const p=pt(e,pad,680,340),l=ink[ink.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])<2.5)return;ink.push([p.x,p.y]);padDraw()};
+pad.onpointermove=e=>{if(!ink)return;every('pen',70,()=>hiss(.08,.16,4200));const p=pt(e,pad,680,340),l=ink[ink.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])<2.5)return;ink.push([p.x,p.y]);padDraw()};
 pad.onpointerup=pad.onpointercancel=()=>ink=null;
 $('pUndo').onclick=()=>{d.strokes.pop();padDraw()};
 $('pClear').onclick=()=>{d.strokes=[];padDraw()};
@@ -1070,7 +1404,7 @@ $('mkBtn').onclick=()=>{
   $('mkText').textContent='第一步 · 撕掉卡套保护膜';$('mkX').textContent='取消';$('mkc').classList.add('on');SFX.pop();
 };
 cvr.onpointerdown=e=>{if(step!==1)return;const p=pt(e,cvr,440,562);if(p.x<220||p.y<340)return toast('从右下角开始撕');fid=e.pointerId;cvr.setPointerCapture(fid);peelAt=p};
-cvr.onpointermove=e=>{if(e.pointerId!==fid)return;peelAt=pt(e,cvr,440,562);drawFilm(peelAt);every('film',60,()=>hiss(.07,.3,3500+Math.random()*2500))};
+cvr.onpointermove=e=>{if(e.pointerId!==fid)return;peelAt=pt(e,cvr,440,562);drawFilm(peelAt);every('film',60,()=>hiss(.07,.35,3500+Math.random()*2500))};
 cvr.onpointerup=cvr.onpointercancel=e=>{
   if(e.pointerId!==fid)return;fid=null;
   if(Math.hypot(440-peelAt.x,562-peelAt.y)<330){drawFilm({x:440,y:562});SFX.page();return}
@@ -1081,7 +1415,7 @@ cvr.onpointerup=cvr.onpointercancel=e=>{
 let my0=null,moff=0;const DOWN=247;
 mc.draggable=false;
 mc.onpointerdown=e=>{e.preventDefault();if(step!==2)return;my0=e.clientY;moff=0;mc.style.transition='none';mc.setPointerCapture(e.pointerId)};
-mc.onpointermove=e=>{if(my0===null)return;moff=Math.max(0,Math.min(DOWN,e.clientY-my0));mc.style.transform=`translateY(${moff}px)`;every('slide',110,()=>hiss(.12,.2,3800,'highpass'))};
+mc.onpointermove=e=>{if(my0===null)return;moff=Math.max(0,Math.min(DOWN,e.clientY-my0));mc.style.transform=`translateY(${moff}px)`;every('slide',110,()=>hiss(.12,.28,3800,'highpass'))};
 mc.onpointerup=mc.onpointercancel=async()=>{
   if(my0===null)return;my0=null;
   if(moff<120){mc.style.transition='transform .4s cubic-bezier(.3,1.4,.5,1)';mc.style.transform='translateY(0)';return}
@@ -1127,12 +1461,15 @@ function turnTo(n){const m=Math.max(1,Math.min(maxp,n));if(m!==Math.round(pos0))
 $('knob').onclick=()=>{if(maxp<2)return toast('再多拍几张就能转起来了');SFX.tick();pos0=pos;turnTo(pos>=maxp?1:pos+1)};
 const well=$('well');
 well.onpointerdown=e=>{sx=e.clientX;moved=0;pos0=Math.round(pos);target=e.target.closest('[data-id]');well.setPointerCapture(e.pointerId)};
-well.onpointermove=e=>{if(sx===null)return;const d=e.clientX-sx;moved=Math.max(moved,Math.abs(d));if(moved<8||maxp<2)return;pos=Math.max(1,Math.min(maxp,pos0-d/150));layout(false);every('leaf',120,()=>hiss(.08,.2,2000))};
+well.onpointermove=e=>{if(sx===null)return;const d=e.clientX-sx;moved=Math.max(moved,Math.abs(d));if(moved<8||maxp<2)return;pos=Math.max(1,Math.min(maxp,pos0-d/150));layout(false);every('leaf',120,()=>hiss(.08,.25,2000))};
 well.onpointerup=well.onpointercancel=e=>{
   if(sx===null)return;sx=null;
   if(moved<8){const r=target&&shots.find(x=>x.id===+target.dataset.id);if(r&&e.type==='pointerup'){SFX.pop();open(r)}return}
   const d=pos-pos0;turnTo(Math.abs(d)>.2?pos0+Math.sign(d)*Math.ceil(Math.abs(d)-.2):pos0);
 };
+
+/* 启动：免责声明 -> 激活码 -> 更新公告 */
+bootGate();
 </script>
 </body>
 </html>
