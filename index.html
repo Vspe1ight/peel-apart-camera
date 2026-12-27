@@ -25,12 +25,15 @@ button:active{transform:scale(.96)}button:disabled{opacity:.35}
 .row{display:flex;gap:7px;flex-wrap:wrap}
 .scroll{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.scroll::-webkit-scrollbar{display:none}.scroll button{flex:none}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.chipWrap{display:inline-flex;align-items:center;position:relative}
+.chipWrap{display:inline-flex;align-items:center;position:relative;flex:none}
 .chipDel{margin-left:-24px;margin-right:4px;border:0;background:none;padding:4px 7px;font-size:12px;color:var(--sub);z-index:1}
 .chip.on + .chipDel{color:rgba(255,255,255,.75)}
 .chipWrap .chip{padding-right:26px}
 textarea,input.field{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:13px;resize:vertical;margin-top:8px;-webkit-user-select:text;user-select:text}
 input.field{border-radius:12px;padding:10px 12px;font-size:14px;resize:none}
+.dateRow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.dateRow input.field{margin-top:0;flex:1;min-width:0}
+.dateRow button{flex:none;padding:9px 12px;font-size:11px}
 .note{font-size:11px;color:var(--sub);line-height:1.8;margin-top:10px;text-align:center}
 #camHome{margin:0 auto;width:100%;max-width:310px}
 #camera{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 18px rgba(0,0,0,.2))}
@@ -78,9 +81,9 @@ input.field{border-radius:12px;padding:10px 12px;font-size:14px;resize:none}
 .panel .row{justify-content:center;margin-bottom:8px}
 .dot{width:34px;height:34px;border-radius:50%;padding:0}.dot.on{outline:1.5px solid var(--ink);outline-offset:2px}
 /* 预设贴纸库 */
-.stkHead{display:flex;align-items:center;justify-content:space-between;margin:12px 4px 8px}
-.stkHead span{font-size:10px;letter-spacing:2.5px;color:var(--sub)}
-.stkHead button{padding:4px 11px;font-size:11px}
+.stkHead{display:flex;align-items:center;justify-content:space-between;margin:12px 4px 8px;gap:6px}
+.stkHead span{font-size:10px;letter-spacing:2px;color:var(--sub);flex:1}
+.stkHead button{padding:4px 10px;font-size:11px;flex:none}
 .stkGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
 .stkCard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .stkThumb{width:48px;height:48px;border-radius:10px;background:repeating-conic-gradient(#ececeb 0 25%,#fff 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
@@ -105,7 +108,7 @@ input.field{border-radius:12px;padding:10px 12px;font-size:14px;resize:none}
 .sheet .row{margin-top:10px;justify-content:center}
 #pad{display:block;width:100%;aspect-ratio:2/1;margin-top:10px;border-radius:16px;border:1px solid var(--line);touch-action:none}
 #words{font-size:16px}
-#saveImg{display:block;width:min(100%,300px);margin:14px auto 6px;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+#saveImg{display:block;width:min(100%,300px);margin:14px auto 6px;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.15);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 /* 塑封机 */
 #lam{display:none;position:fixed;inset:0;background:rgba(236,236,235,.97);z-index:10;overflow:hidden}
 #lam.on{display:block;animation:in .3s}
@@ -210,8 +213,9 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <button class="subbtn" id="pickPhoto">传图做撕拉片</button>
   <input type="file" id="uploadPhoto" accept="image/*" hidden>
 
-  <div class="label">API · 生图接口（本地传图可不填）</div>
+  <div class="label">API · 生图接口（支持多组配置一键切换）</div>
   <button id="apiBtn"><span>⚙ 生图 API 设置</span><span id="apiStatus">未配置</span></button>
+  <div class="scroll" id="apiQuick" style="margin-top:8px;display:none"></div>
 
   <div class="label">WITH · 拍摄对象与参考图（可选）</div>
   <div class="row" id="modes"></div>
@@ -231,13 +235,17 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <div class="row" id="exposures" style="margin-top:7px"></div>
   <div class="row" id="pixels" style="margin-top:7px"></div>
   <div class="note" id="styleTip" style="margin-top:6px;text-align:left"></div>
-  <textarea id="extra" rows="3" maxlength="2000" placeholder="穿什么、什么姿势、什么表情……（支持长段细节描述）"></textarea>
+  <textarea id="extra" rows="3" maxlength="2000" placeholder="穿什么、什么姿势、什么表情……（自动记住上次填写内容）"></textarea>
 
   <div class="label">TIME · 白天还是黑夜</div><div class="row" id="times"></div>
   <div class="label">SIZE · 相纸尺寸</div><div class="row" id="fmts"></div>
-  <div class="label">EXTRA · 时间戳样式与音效</div>
+  <div class="label">EXTRA · 时间戳样式、日期与音效</div>
   <div class="row" id="opts"></div>
   <div class="row" id="stampStyles" style="margin-top:7px"></div>
+  <div class="dateRow" id="shootStampDateWrap" style="display:none">
+    <input class="field" type="datetime-local" id="shootStampDate">
+    <button type="button" id="shootStampReset">默认此刻</button>
+  </div>
 </section>
 
 <section class="view" id="vDark">
@@ -253,7 +261,13 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
     <div class="flipbar"><div class="note">左右滑动转一圈</div><button id="flipBtn">↻ 翻面</button></div>
     <div class="tabs" id="tabs"><button data-p="pFilter" class="on">滤镜</button><button data-p="pFrame">边框</button><button data-p="pCrop">构图</button><button data-p="pPen">手写</button><button data-p="pStk">贴纸</button><button data-p="pMore">收藏</button></div>
     <div class="panel on" id="pFilter"><div class="scroll" id="filters"></div></div>
-    <div class="panel" id="pFrame"><div class="row" id="frames"></div><div class="sub">相纸尺寸</div><div class="row" id="sFmt"></div><div class="sub">时间戳</div><div class="row" id="sStamp"></div><div class="row" id="sStampStyle"></div><input type="file" id="upload" accept="image/*" hidden></div>
+    <div class="panel" id="pFrame">
+      <div class="row" id="frames"></div>
+      <div class="sub">相纸尺寸</div><div class="row" id="sFmt"></div>
+      <div class="sub">时间戳与日期</div><div class="row" id="sStamp"></div><div class="row" id="sStampStyle"></div>
+      <div class="dateRow"><input class="field" type="datetime-local" id="sStampAt"><button type="button" id="sStampReset">恢复拍摄时间</button></div>
+      <input type="file" id="upload" accept="image/*" hidden>
+    </div>
     <div class="panel" id="pCrop">
       <div class="slider">缩放<input type="range" id="pz" min="50" max="250"></div><div class="slider">左右<input type="range" id="px" min="-80" max="80"></div><div class="slider">上下<input type="range" id="py" min="-80" max="80"></div>
       <div class="row" style="justify-content:center;margin-top:8px"><button id="pzReset">复位</button></div>
@@ -265,7 +279,7 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
     <div class="panel" id="pStk">
       <div class="row"><button class="dark" id="addStk">＋ 直接贴图</button></div>
       <input type="file" id="stkFile" accept="image/*" hidden>
-      <div class="stkHead"><span>PRESET STICKERS · 预设贴纸库</span><button id="addPreset">＋ 添加预设</button></div>
+      <div class="stkHead"><span>PRESET STICKERS · 贴纸库</span><button id="restorePreset">恢复内置</button><button id="addPreset">＋ 添加预设</button></div>
       <input type="file" id="presetFile" accept="image/*" multiple hidden>
       <div class="stkGrid" id="stkLib"></div>
       <div class="note" id="stkTip">点缩略图直接贴 · 点名字可改名 · 透明底 PNG 效果最好</div>
@@ -282,7 +296,8 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
     </div>
     <div class="panel" id="pMore">
       <div class="row"><button class="dark" id="seal">塑封</button><button class="dark" id="mkBtn">做成小卡</button></div>
-      <div class="row"><button id="save">存正面</button><button id="saveB">存背面</button><button id="del">丢掉</button></div>
+      <div class="row"><button id="save">存正面</button><button id="saveB">存背面</button><button class="dark" id="saveBoth">存双面合图</button></div>
+      <div class="row"><button id="del">丢掉</button></div>
     </div>
   </div>
 </section>
@@ -312,7 +327,11 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 
 <div class="modal" id="apiModal"><div class="sheet">
   <div class="row" style="justify-content:space-between;margin:0"><button id="apiX">取消</button><b style="font:italic 400 17px Georgia,serif;align-self:center">image api.</b><button class="dark" id="apiSave">保存</button></div>
-  <div class="label" style="margin-top:14px">PROTOCOL · 接口类型</div>
+  <div class="label" style="margin-top:14px">SAVED PROFILES · 已存配置（点击切换或编辑）</div>
+  <div class="row" id="apiProfiles"></div>
+  <div class="label">PROFILE NAME · 方案名称</div>
+  <input class="field" id="apiProfileName" maxlength="16" placeholder="例如：NanoBanana / OpenAI 官方">
+  <div class="label">PROTOCOL · 接口类型</div>
   <div class="row" id="apiProto"></div>
   <div class="label">BASE URL · 接口地址</div>
   <input class="field" id="apiBase" placeholder="https://api.openai.com/v1">
@@ -322,7 +341,7 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <input class="field" id="apiModel" placeholder="例如 gemini-2.5-flash-image / gpt-image-1">
   <div class="label">SIZE · 尺寸（可选）</div>
   <div class="row" id="apiSize"></div>
-  <div class="row" style="margin-top:16px"><button id="apiClear">清空配置</button></div>
+  <div class="row" style="margin-top:16px"><button id="apiClear">清空当前输入</button></div>
   <div class="note" id="apiHint" style="text-align:left;margin-top:12px"></div>
 </div></div>
 
@@ -338,8 +357,9 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 </div></div>
 
 <div class="modal" id="saveModal"><div class="sheet">
-  <div class="row" style="justify-content:space-between;margin:0"><span style="font-size:12px;color:var(--sub);align-self:center">长按下面图片保存到相册</span><button class="dark" id="saveX">关闭</button></div>
+  <div class="row" style="justify-content:space-between;margin:0"><span style="font-size:12px;color:var(--sub);align-self:center">长按图片保存 · 或点下方系统保存</span><button class="dark" id="saveX">关闭</button></div>
   <img id="saveImg" alt="">
+  <div class="row"><button class="dark" id="saveShare">系统分享 / 存相册</button><button id="saveDl">直接下载文件</button></div>
 </div></div>
 
 <!-- 免责声明弹窗 -->
@@ -404,9 +424,16 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 const $=id=>document.getElementById(id);
 
 /* ---------- 版本、免责声明与一人一码后端配置 ---------- */
-const APP_VERSION='2026.12.28-v2.1';
+const APP_VERSION='2026.12.28-v2.2';
 const DISCLAIMER_VER='2026.12.27';
 const CHANGELOG=[
+  {ver:'v2.2 · 2026.12.28',items:[
+    '多组 API 方案：支持保存多套中转站/模型配置，弹窗内或主页一行胶囊一键切换',
+    '记忆草稿：拍摄补充框（穿搭/姿势）自动保存到本地，刷新页面不丢失',
+    '自定义时间戳日期：拍摄页与成片页都可自定日期时间，做老照片也能对上那一天',
+    '内置极简贴纸：首次打开自带 6 枚透明底极简线稿贴纸（胶带/爱心/条形码/星芒/REC框/蝴蝶结）',
+    '正反双面合图 & 桌面 PWA 保存优化：新增「存双面合图」，修复存到桌面后点保存卡住的问题'
+  ]},
   {ver:'v2.1 · 2026.12.28',items:[
     '放开生图提示词字数限制：穿搭/动作补充框支持最多 2000 字，自定义场景描述支持最多 1000 字',
     '新增「预设贴纸库」：支持一次多选上传常用贴纸、本地长期保存、点击改短名、点缩略图一键贴上',
@@ -489,12 +516,14 @@ const loadStk=async src=>{if(!STK.has(src))STK.set(src,await load(src))};
 const CFG_KEY='peel_web_cfg_v1';
 let savedCfg={};try{savedCfg=JSON.parse(localStorage.getItem(CFG_KEY)||'{}')}catch(e){}
 let cfg=Object.assign({
-  mode:'both',scene:0,sceneKey:'',customScenes:[],customSceneText:'',
+  mode:'both',scene:0,sceneKey:'',customScenes:[],customSceneText:'',extraText:'',
   look:'peel',useBuiltIn:true,exposure:'over',pixel:'low',
-  time:'day',fmt:'classic',stamp:false,stampStyle:'orange',mute:false,album:'grid',
-  api:{proto:'chat',base:'',key:'',model:'',size:'auto'}
+  time:'day',fmt:'classic',stamp:false,stampStyle:'orange',stampDate:'',mute:false,album:'grid',
+  api:{proto:'chat',base:'',key:'',model:'',size:'auto'},
+  apiProfiles:[],activeApiId:''
 },savedCfg);
 if(!Array.isArray(cfg.customScenes))cfg.customScenes=[];
+if(!Array.isArray(cfg.apiProfiles))cfg.apiProfiles=[];
 if(!cfg.sceneKey){cfg.sceneKey=PRESET_SCENES[cfg.scene]?'p_'+cfg.scene:'p_0'}
 if(!LOOKS.some(l=>l.id===cfg.look))cfg.look=cfg.useBuiltIn===false?'custom':'peel';
 cfg.time=cfg.time||'day';cfg.fmt=cfg.fmt||'classic';cfg.album=cfg.album||'grid';
@@ -502,6 +531,12 @@ cfg.stampStyle=STAMPS.some(s=>s[0]===cfg.stampStyle)?cfg.stampStyle:'orange';
 cfg.api=Object.assign({proto:'chat',base:'',key:'',model:'',size:'auto'},cfg.api||{});
 if(!['over','none'].includes(cfg.exposure))cfg.exposure='over';
 if(!['normal','low'].includes(cfg.pixel))cfg.pixel='low';
+if(!cfg.apiProfiles.length&&(cfg.api.base||cfg.api.key||cfg.api.model)){
+  const id='api_'+Date.now();
+  cfg.apiProfiles.push({id,name:(cfg.api.model||'默认配置').slice(0,16),proto:cfg.api.proto||'chat',base:cfg.api.base||'',key:cfg.api.key||'',model:cfg.api.model||'',size:cfg.api.size||'auto'});
+  cfg.activeApiId=id;
+  try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}
+}
 
 let cur=null,sel=null,im={},busy=false,timer=0,start=0,P=null,drag=null,anim=false,presets=[];
 let refHim='',refMe='';
@@ -510,6 +545,23 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 const load=(src,cors)=>new Promise((ok,no)=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=src});
 const rnd=seed=>{seed=seed%2147483646+1;return()=>(seed=(seed*16807)%2147483647)/2147483647};
 function cover(x,i,dx,dy,w,h,ay=.5){const s=Math.max(w/i.width,h/i.height);x.drawImage(i,(i.width-w/s)/2,(i.height-h/s)*ay,w/s,h/s,dx,dy,w,h)}
+
+function toLocalInputVal(ts){
+  if(!ts)return '';
+  const d=new Date(ts);if(isNaN(d.getTime()))return '';
+  const z=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+function fromLocalInputVal(v){
+  if(!v)return null;
+  const m=v.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!m)return null;
+  return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime();
+}
+function stampDateOf(rec){
+  const t=new Date(rec&&rec.stampAt?rec.stampAt:rec.id);
+  return isNaN(t.getTime())?new Date():t;
+}
 
 let toastT=0;
 function toast(msg){
@@ -615,11 +667,106 @@ async function put(o){mem=mem.filter(x=>x.id!==o.id).concat(o);try{await tx('p',
 async function all(){let a=null;try{a=await tx('p','readonly',s=>s.getAll())}catch(e){}return (a||mem).slice().sort((x,y)=>y.id-x.id)}
 async function dropRec(id){mem=mem.filter(x=>x.id!==id);try{await tx('p','readwrite',s=>s.delete(id))}catch(e){}}
 async function setKV(k,v){try{await tx('kv','readwrite',s=>v?s.put(v,k):s.delete(k))}catch(e){}}
-async function getKV(k){try{return await tx('kv','readonly',s=>s.get(k))}catch(e){return null}}
+async function getKV(k){try{return await tx('kv','readwrite',s=>s.get(k))}catch(e){return null}}
 
 async function putStk(o){memStk=memStk.filter(x=>x.id!==o.id).concat(o);try{await tx('stk','readwrite',s=>s.put(o))}catch(e){toast('预设贴纸存不下了')}}
 async function allStk(){let a=null;try{a=await tx('stk','readonly',s=>s.getAll())}catch(e){}return (a||memStk).slice().sort((x,y)=>x.id-y.id)}
 async function dropStk(id){memStk=memStk.filter(x=>x.id!==id);try{await tx('stk','readwrite',s=>s.delete(id))}catch(e){}}
+
+/* ---------- 内置极简线稿贴纸生成器（透明底 PNG，无需外链） ---------- */
+function buildBuiltinStickers(){
+  const make=(id,name,w,h,draw)=>{
+    const c=mk(w,h),x=c.getContext('2d');
+    draw(x,w,h);
+    return{id,name,builtin:true,src:c.toDataURL('image/png'),createdAt:id};
+  };
+  return [
+    make(101,'和纸胶带',280,120,(x)=>{
+      x.save();x.translate(140,60);x.rotate(-0.06);
+      x.beginPath();
+      x.moveTo(-116,-24);
+      for(let y=-24;y<=24;y+=8)x.lineTo(-116+(y%16?4:-3),y);
+      x.lineTo(116,24);
+      for(let y=24;y>=-24;y-=8)x.lineTo(116+(y%16?-4:3),y);
+      x.closePath();
+      x.fillStyle='rgba(232,223,204,0.82)';x.fill();
+      x.strokeStyle='rgba(176,162,138,0.55)';x.lineWidth=1.5;x.stroke();
+      x.strokeStyle='rgba(255,255,255,0.45)';x.lineWidth=2;
+      for(let gx=-100;gx<=100;gx+=18){x.beginPath();x.moveTo(gx,-22);x.lineTo(gx+8,22);x.stroke()}
+      x.restore();
+    }),
+    make(102,'手绘爱心',200,200,(x)=>{
+      x.save();x.translate(100,104);x.rotate(-0.08);
+      x.strokeStyle='#1c1c1d';x.lineCap='round';x.lineJoin='round';
+      const heart=(s,w)=>{
+        x.lineWidth=w;x.beginPath();
+        x.moveTo(0,48*s);
+        x.bezierCurveTo(-72*s,4*s,-72*s,-56*s,-32*s,-58*s);
+        x.bezierCurveTo(-8*s,-60*s,0,-34*s,0,-28*s);
+        x.bezierCurveTo(2*s,-36*s,12*s,-60*s,34*s,-58*s);
+        x.bezierCurveTo(74*s,-56*s,70*s,6*s,0,48*s);
+        x.stroke();
+      };
+      heart(1.0,4.5);
+      x.globalAlpha=.45;x.translate(4,-3);heart(.92,2.2);
+      x.restore();
+    }),
+    make(103,'条形码',280,150,(x)=>{
+      x.fillStyle='rgba(255,255,255,0.86)';x.fillRect(14,16,252,118);
+      x.strokeStyle='#1c1c1d';x.lineWidth=2;x.strokeRect(14,16,252,118);
+      const widths=[3,1,4,2,1,5,2,1,3,1,2,4,1,3,2,1,4,2,3,1,2,5,1,2,3,2,4,1,2,3];
+      let px=28;x.fillStyle='#1c1c1d';
+      widths.forEach((w,i)=>{if(i%2===0)x.fillRect(px,28,w*2.6,70);px+=w*2.6+2.2});
+      x.font='600 15px "Courier New",monospace';x.textAlign='center';
+      x.fillText('PEEL-100 · MEMORY',140,120);
+    }),
+    make(104,'星芒',200,200,(x)=>{
+      const star=(cx,cy,r,w)=>{
+        x.beginPath();
+        x.moveTo(cx,cy-r);x.quadraticCurveTo(cx,cy,cx+r,cy);
+        x.quadraticCurveTo(cx,cy,cx,cy+r);x.quadraticCurveTo(cx,cy,cx-r,cy);
+        x.quadraticCurveTo(cx,cy,cx,cy-r);x.closePath();
+        x.fillStyle='#1c1c1d';x.fill();
+        x.strokeStyle='#1c1c1d';x.lineWidth=w;x.stroke();
+      };
+      star(92,98,52,2);star(148,54,22,1.5);star(52,146,16,1.2);
+    }),
+    make(105,'REC框',240,130,(x)=>{
+      x.strokeStyle='#1c1c1d';x.lineWidth=4;x.lineCap='round';
+      const br=(bx,by,dx,dy)=>{x.beginPath();x.moveTo(bx+dx,by);x.lineTo(bx,by);x.lineTo(bx,by+dy);x.stroke()};
+      br(22,22,26,22);br(218,22,-26,22);br(22,108,26,-22);br(218,108,-26,-22);
+      x.fillStyle='#d1493f';x.beginPath();x.arc(62,65,11,0,Math.PI*2);x.fill();
+      x.fillStyle='#1c1c1d';x.font='700 28px "Courier New",monospace';x.textAlign='left';x.textBaseline='middle';
+      x.fillText('REC',86,66);
+    }),
+    make(106,'蝴蝶结',220,170,(x)=>{
+      x.save();x.translate(110,80);x.strokeStyle='#1c1c1d';x.lineWidth=4.5;x.lineCap='round';x.lineJoin='round';
+      x.beginPath();
+      x.moveTo(-6,-4);x.bezierCurveTo(-56,-46,-76,8,-10,8);
+      x.moveTo(6,-4);x.bezierCurveTo(56,-46,76,8,10,8);
+      x.moveTo(-6,8);x.quadraticCurveTo(-26,38,-36,56);
+      x.moveTo(6,8);x.quadraticCurveTo(26,38,36,56);
+      x.stroke();
+      x.fillStyle='#1c1c1d';x.beginPath();x.arc(0,3,8,0,Math.PI*2);x.fill();
+      x.restore();
+    })
+  ];
+}
+async function ensureBuiltinStickers(forceRestore=false){
+  const list=await allStk();
+  const flagKey='peel_builtin_stk_v1';
+  const seeded=(()=>{try{return localStorage.getItem(flagKey)==='1'}catch(e){return false}})();
+  if(!forceRestore&&seeded)return list;
+  const defs=buildBuiltinStickers();
+  let changed=0;
+  for(const d of defs){
+    if(!list.some(item=>item.id===d.id)){
+      await putStk(d);list.push(d);changed++;
+    }
+  }
+  try{localStorage.setItem(flagKey,'1')}catch(e){}
+  return list.sort((a,b)=>a.id-b.id);
+}
 
 /* ---------- 构图：照片缩放与上下左右 ---------- */
 function photoRect(rec,W,H){
@@ -677,7 +824,7 @@ function develop(rec,q){
   x.putImageData(d,0,0);return c;
 }
 function drawStamp(x,rec,L,R,B,F){
-  const t=new Date(rec.id),z=n=>String(n).padStart(2,'0');
+  const t=stampDateOf(rec),z=n=>String(n).padStart(2,'0');
   const yy=String(t.getFullYear()).slice(2),yyyy=t.getFullYear(),mm=z(t.getMonth()+1),dd=z(t.getDate()),hh=z(t.getHours()),mi=z(t.getMinutes());
   const st=rec.stampStyle||'orange';
   x.save();
@@ -805,7 +952,7 @@ function face(rec,side,front){
   if(rec.sealed){shape();x.fill()}else x.fillRect(20,20,720,930);
   x.restore();
   x.drawImage(side==='f'?(front||paper(rec,rec.q)):BACK,20,20);
-  if(side==='b'){const t=new Date(rec.id);x.fillStyle='rgba(255,255,255,.5)';x.font='18px Georgia,serif';x.textAlign='right';x.fillText(`${t.getFullYear()}.${t.getMonth()+1}.${t.getDate()}`,710,786)}
+  if(side==='b'){const t=stampDateOf(rec);x.fillStyle='rgba(255,255,255,.5)';x.font='18px Georgia,serif';x.textAlign='right';x.fillText(`${t.getFullYear()}.${t.getMonth()+1}.${t.getDate()}`,710,786)}
   (rec.items||[]).filter(i=>i.side===side).forEach(i=>drawItem(x,i));
   if(rec.sealed){
     shape();x.fillStyle='rgba(255,255,255,.13)';x.fill();x.lineWidth=3;x.strokeStyle='rgba(150,155,165,.65)';x.stroke();
@@ -813,6 +960,17 @@ function face(rec,side,front){
     x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;x.strokeRect(11,11,738,948);x.restore();
   }
   if(rec.card)sleeveArt(x,760,970);
+  return c;
+}
+function composeBoth(rec){
+  const f=face(rec,'f'),b=face(rec,'b'),W=1660,H=1120,c=mk(W,H),x=c.getContext('2d');
+  x.fillStyle='#f2f1ef';x.fillRect(0,0,W,H);
+  const r=rnd(rec.id+77);
+  for(let i=0;i<4200;i++){x.fillStyle=r()<.5?'rgba(255,255,255,.32)':'rgba(0,0,0,.025)';x.fillRect(r()*W,r()*H,1.8,1.8)}
+  x.drawImage(f,52,54);x.drawImage(b,848,54);
+  const t=stampDateOf(rec),z=n=>String(n).padStart(2,'0');
+  x.fillStyle='#8b8b8e';x.font='italic 400 22px Georgia,serif';x.textAlign='left';x.fillText('peel apart.',72,1072);
+  x.font='500 18px "Courier New",monospace';x.textAlign='right';x.fillText(`${t.getFullYear()}.${z(t.getMonth()+1)}.${z(t.getDate())}`,W-72,1072);
   return c;
 }
 function rr_(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
@@ -853,32 +1011,108 @@ const rip=()=>every('rip',60,()=>hiss(.07,.45,1600+Math.random()*1800));
 document.addEventListener('click',e=>{if(e.target.closest('button'))SFX.tick()},true);
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
-/* ---------- API 设置与参考图 ---------- */
+/* ---------- 多套 API 方案管理与参考图 ---------- */
 let draftApi=null;
+function activeApiProfile(){
+  return cfg.apiProfiles.find(p=>p.id===cfg.activeApiId)||null;
+}
+function applyApiProfile(p){
+  if(!p)return;
+  cfg.activeApiId=p.id;
+  cfg.api={proto:p.proto||'chat',base:p.base||'',key:p.key||'',model:p.model||'',size:p.size||'auto'};
+  persist();
+  syncApiSummary();
+}
 function syncApiSummary(){
-  const a=cfg.api;
-  $('apiStatus').textContent=(a.base&&a.key&&a.model)?`${a.model} · 已配置`:'未配置';
+  const a=cfg.api,prof=activeApiProfile();
+  if(a.base&&a.key&&a.model){
+    $('apiStatus').textContent=prof&&prof.name?`${prof.name} · ${a.model}`:`${a.model} · 已配置`;
+  }else{
+    $('apiStatus').textContent='未配置';
+  }
+  const q=$('apiQuick');q.innerHTML='';
+  if(cfg.apiProfiles.length>1){
+    q.style.display='flex';
+    cfg.apiProfiles.forEach(p=>{
+      const b=document.createElement('button');
+      b.className='chip'+(p.id===cfg.activeApiId?' on':'');
+      b.textContent=p.name||p.model||'未命名';
+      b.onclick=()=>{applyApiProfile(p);toast('已切换：'+(p.name||p.model))};
+      q.appendChild(b);
+    });
+  }else{
+    q.style.display='none';
+  }
+}
+function fillApiInputs(d){
+  $('apiProfileName').value=d.name||'';
+  $('apiBase').value=d.base||'';
+  $('apiKey').value=d.key||'';
+  $('apiModel').value=d.model||'';
 }
 function syncApiModal(){
+  const box=$('apiProfiles');box.innerHTML='';
+  cfg.apiProfiles.forEach(p=>{
+    const wrap=document.createElement('span');wrap.className='chipWrap';
+    const b=document.createElement('button');
+    b.className='chip'+(draftApi.id===p.id?' on':'');
+    b.textContent=p.name||p.model||'未命名';
+    b.onclick=()=>{
+      draftApi=Object.assign({},p);
+      fillApiInputs(draftApi);
+      applyApiProfile(p);
+      syncApiModal();
+    };
+    const del=document.createElement('button');del.className='chipDel';del.type='button';del.textContent='×';
+    del.onclick=e=>{
+      e.stopPropagation();
+      cfg.apiProfiles=cfg.apiProfiles.filter(x=>x.id!==p.id);
+      if(cfg.activeApiId===p.id){
+        if(cfg.apiProfiles[0])applyApiProfile(cfg.apiProfiles[0]);
+        else{cfg.activeApiId='';cfg.api={proto:'chat',base:'',key:'',model:'',size:'auto'};persist();syncApiSummary()}
+      }
+      if(draftApi.id===p.id){
+        draftApi=cfg.apiProfiles[0]?Object.assign({},cfg.apiProfiles[0]):{id:'',name:'',proto:'chat',base:'',key:'',model:'',size:'auto'};
+        fillApiInputs(draftApi);
+      }else persist();
+      syncApiModal();
+    };
+    wrap.appendChild(b);wrap.appendChild(del);box.appendChild(wrap);
+  });
+  const add=document.createElement('button');add.className='chip'+(!draftApi.id?' on':'');add.textContent='＋ 新建方案';
+  add.onclick=()=>{
+    draftApi={id:'',name:'',proto:'chat',base:'',key:'',model:'',size:'auto'};
+    fillApiInputs(draftApi);syncApiModal();$('apiProfileName').focus();
+  };
+  box.appendChild(add);
+
   chips('apiProto',PROTOS.map(p=>[p[0],p[1]]),draftApi.proto,k=>{draftApi.proto=k;syncApiModal()});
   chips('apiSize',API_SIZES,draftApi.size||'auto',k=>{draftApi.size=k;syncApiModal()});
   const p=PROTOS.find(x=>x[0]===draftApi.proto);
   $('apiHint').textContent=p[2]+'\n接口地址填到 /v1（如 https://api.openai.com/v1），Gemini 填到 /v1beta；若浏览器直连报跨域错误，请换支持 CORS 的中转接口';
 }
 $('apiBtn').onclick=()=>{
-  draftApi=Object.assign({},cfg.api);
-  $('apiBase').value=draftApi.base||'';$('apiKey').value=draftApi.key||'';$('apiModel').value=draftApi.model||'';
+  const curP=activeApiProfile();
+  draftApi=curP?Object.assign({},curP):Object.assign({id:'',name:''},cfg.api);
+  fillApiInputs(draftApi);
   $('apiModal').classList.add('on');syncApiModal();
 };
 $('apiX').onclick=()=>$('apiModal').classList.remove('on');
 $('apiSave').onclick=()=>{
-  cfg.api={proto:draftApi.proto,base:$('apiBase').value.trim(),key:$('apiKey').value.trim(),model:$('apiModel').value.trim(),size:draftApi.size||'auto'};
-  persist();syncApiSummary();$('apiModal').classList.remove('on');toast('已保存生图 API');
+  const base=$('apiBase').value.trim(),key=$('apiKey').value.trim(),model=$('apiModel').value.trim();
+  const name=($('apiProfileName').value.trim()||model||'配置'+(cfg.apiProfiles.length+1)).slice(0,16);
+  const item={id:draftApi.id||('api_'+Date.now()),name,proto:draftApi.proto||'chat',base,key,model,size:draftApi.size||'auto'};
+  if(base||key||model){
+    const idx=cfg.apiProfiles.findIndex(x=>x.id===item.id);
+    if(idx>=0)cfg.apiProfiles[idx]=item;else cfg.apiProfiles.push(item);
+    cfg.activeApiId=item.id;
+  }
+  cfg.api={proto:item.proto,base:item.base,key:item.key,model:item.model,size:item.size};
+  persist();syncApiSummary();$('apiModal').classList.remove('on');toast('已保存：'+name);
 };
 $('apiClear').onclick=()=>{
-  cfg.api={proto:'chat',base:'',key:'',model:'',size:'auto'};
-  $('apiBase').value=$('apiKey').value=$('apiModel').value='';
-  draftApi=Object.assign({},cfg.api);persist();syncApiSummary();syncApiModal();toast('已清空');
+  draftApi={id:draftApi.id,name:'',proto:'chat',base:'',key:'',model:'',size:'auto'};
+  fillApiInputs(draftApi);syncApiModal();toast('已清空当前输入');
 };
 syncApiSummary();
 
@@ -1041,6 +1275,12 @@ function renderScenes(){
 }
 $('customSceneBox').value=cfg.customSceneText||'';
 $('customSceneBox').oninput=()=>{cfg.customSceneText=$('customSceneBox').value;persist()};
+$('extra').value=cfg.extraText||'';
+$('extra').oninput=()=>{cfg.extraText=$('extra').value;persist()};
+$('shootStampDate').value=cfg.stampDate||'';
+$('shootStampDate').onchange=()=>{cfg.stampDate=$('shootStampDate').value;persist()};
+$('shootStampReset').onclick=()=>{cfg.stampDate='';$('shootStampDate').value='';persist();toast('已恢复默认当前时间')};
+
 $('scX').onclick=()=>$('sceneModal').classList.remove('on');
 $('scSave').onclick=()=>{
   const name=$('scName').value.trim(),desc=$('scDesc').value.trim();
@@ -1060,6 +1300,7 @@ function options(){const set=(k,v)=>{cfg[k]=v;persist();options()};
   testBtn.onclick=()=>{unlockAC();if(cfg.mute)return toast('音效开关处于关闭状态，请先开启');SFX.shutter();toast('已播放快门声（若无声请检查手机静音键）')};
   o.appendChild(testBtn);
   $('stampStyles').style.display=cfg.stamp?'flex':'none';
+  $('shootStampDateWrap').style.display=cfg.stamp?'flex':'none';
   chips('stampStyles',STAMPS,cfg.stampStyle||'orange',k=>set('stampStyle',k));
 
   chips('modes',MODES,cfg.mode,k=>{cfg.mode=k;persist();options()});
@@ -1075,7 +1316,7 @@ function options(){const set=(k,v)=>{cfg[k]=v;persist();options()};
   }
   const curLook=LOOKS.find(l=>l.id===cfg.look)||LOOKS[0];
   $('styleTip').textContent=curLook.tip;
-  $('extra').placeholder=cfg.look==='custom'?'自写滤镜、色调、画质、穿搭和表情（支持长段细节描述，不保证有胶片感）':'穿什么、什么姿势、什么表情……（支持长段细节描述）';
+  $('extra').placeholder=cfg.look==='custom'?'自写滤镜、色调、画质、穿搭和表情（自动记住内容，不保证有胶片感）':'穿什么、什么姿势、什么表情……（自动记住上次填写内容）';
 }
 options();
 
@@ -1112,7 +1353,8 @@ async function shoot(){
   try{
     const raw=await generateViaAPI(timed,refs);
     const s=mk(900,1200);cover(s.getContext('2d'),raw,0,0,900,1200);
-    const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode,label,look:cfg.look,useBuiltIn:cfg.look==='peel',exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp,stampStyle:cfg.stampStyle||'orange'};
+    const stampAt=fromLocalInputVal(cfg.stampDate);
+    const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode,label,look:cfg.look,useBuiltIn:cfg.look==='peel',exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp,stampStyle:cfg.stampStyle||'orange',stampAt};
     await put(rec);await open(rec);
   }catch(e){toast('没拍成：'+(e&&e.message||'请检查 API 地址、Key 或跨域支持'))}
   busy=false;$('shoot').disabled=false;$('shoot').textContent='按下快门';
@@ -1127,7 +1369,8 @@ $('uploadPhoto').onchange=e=>{
     try{
       const raw=await load(rd.result),k=Math.min(1,1400/Math.max(raw.width,raw.height)),s=mk(Math.round(raw.width*k),Math.round(raw.height*k));s.getContext('2d').drawImage(raw,0,0,s.width,s.height);
       SFX.shutter();buzz(25);
-      const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode:'upload',label:'自己上传的照片',look:cfg.look,useBuiltIn:cfg.look==='peel',exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp,stampStyle:cfg.stampStyle||'orange'};
+      const stampAt=fromLocalInputVal(cfg.stampDate);
+      const rec={id:Date.now(),img:s.toDataURL('image/jpeg',.92),mode:'upload',label:'自己上传的照片',look:cfg.look,useBuiltIn:cfg.look==='peel',exposure:cfg.exposure,pixel:cfg.pixel,q:1,peeled:false,filter:'none',frame:'white',items:[],fmt:cfg.fmt,time:cfg.time,stamp:!!cfg.stamp,stampStyle:cfg.stampStyle||'orange',stampAt};
       await put(rec);await open(rec);
     }catch(x){toast('这张图读不了')}
   };
@@ -1264,10 +1507,22 @@ function syncStudio(){
   chips('sStamp',[[1,'时间戳 开'],[0,'时间戳 关']],cur.stamp?1:0,k=>{cur.stamp=!!k;rebuild();syncStudio()});
   $('sStampStyle').style.display=cur.stamp?'flex':'none';
   chips('sStampStyle',STAMPS,cur.stampStyle||'orange',k=>{cur.stampStyle=k;rebuild();syncStudio()});
+  $('sStampAt').value=toLocalInputVal(cur.stampAt||cur.id);
+  $('sStampAt').disabled=locked();
+  $('sStampReset').disabled=locked()||!cur.stampAt;
   syncItems();syncCrop();renderPresetLib();
   $('seal').textContent=cur.sealed?'已塑封':'塑封';$('seal').disabled=!!cur.sealed;
   $('mkBtn').textContent=cur.card?'从卡套取出':'做成小卡';
 }
+$('sStampAt').onchange=()=>{
+  if(!cur||locked())return;
+  cur.stampAt=fromLocalInputVal($('sStampAt').value);
+  rebuild();syncStudio();
+};
+$('sStampReset').onclick=()=>{
+  if(!cur||locked())return;
+  cur.stampAt=null;rebuild();syncStudio();toast('已恢复拍摄时间');
+};
 function setTab(id){
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===id));
   [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.p===id));
@@ -1366,7 +1621,7 @@ let renamingPreset=null;
 function renderPresetLib(){
   const box=$('stkLib');box.innerHTML='';
   if(!presets.length){
-    $('stkTip').textContent='点右上角添加常用贴纸，以后可随时点缩略图一键贴上';
+    $('stkTip').textContent='点右上角添加常用贴纸，或点「恢复内置」找回线稿贴纸';
     return;
   }
   $('stkTip').textContent='点缩略图直接贴 · 点名字可改名 · 透明底 PNG 效果最好';
@@ -1388,6 +1643,11 @@ $('nmSave').onclick=async()=>{
   const v=$('nmInput').value.trim();if(!v)return toast('填个名字');
   renamingPreset.name=v;await putStk(renamingPreset);
   $('nameModal').classList.remove('on');renamingPreset=null;renderPresetLib();toast('已改名');
+};
+$('restorePreset').onclick=async()=>{
+  presets=await ensureBuiltinStickers(true);
+  renderPresetLib();
+  toast('已恢复默认线稿贴纸');
 };
 $('addPreset').onclick=()=>$('presetFile').click();
 $('presetFile').onchange=async e=>{
@@ -1412,7 +1672,7 @@ $('presetFile').onchange=async e=>{
   }else if(added>1)toast(`已存 ${added} 张预设贴纸`);
   else toast('贴纸没读出来');
 };
-allStk().then(list=>{presets=list;renderPresetLib()});
+ensureBuiltinStickers(false).then(list=>{presets=list;renderPresetLib()});
 
 /* 题字台（支持新建与修改已有打字） */
 let d=null,ink=null;
@@ -1468,10 +1728,20 @@ $('dOk').onclick=()=>{
   it.r=0;cur.items.push(it);sel=it;SFX.pop();$('desk').classList.remove('on');$('words').blur();redraw();commit(cur);face_(it.side);syncItems();
 };
 
+let lastSaveBlob=null,lastSaveName='peel-apart.png',lastSaveData='';
 function saveCanvas(cvs,name){
   const data=cvs.toDataURL('image/png');
+  lastSaveName=name;lastSaveData=data;lastSaveBlob=null;
+  cvs.toBlob(blob=>{if(blob)lastSaveBlob=blob},'image/png');
   const inApp=/MicroMessenger|QQ\/|XiaoHongShu/i.test(navigator.userAgent);
-  if(inApp){$('saveImg').src=data;$('saveModal').classList.add('on');return}
+  const isStandalone=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(inApp||isStandalone||isIOS){
+    $('saveImg').src=data;
+    $('saveShare').style.display=navigator.share?'':'none';
+    $('saveModal').classList.add('on');
+    return;
+  }
   cvs.toBlob(blob=>{
     const url=blob?URL.createObjectURL(blob):data;
     const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
@@ -1479,8 +1749,34 @@ function saveCanvas(cvs,name){
     toast('已开始下载');
   },'image/png');
 }
+$('saveShare').onclick=async()=>{
+  try{
+    let blob=lastSaveBlob;
+    if(!blob&&lastSaveData)blob=await(await fetch(lastSaveData)).blob();
+    if(!blob)return toast('图片还在准备中');
+    const file=new File([blob],lastSaveName,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:lastSaveName});
+    }else if(navigator.share){
+      await navigator.share({title:lastSaveName,url:lastSaveData});
+    }else{
+      toast('请直接长按上方图片保存到相册');
+    }
+  }catch(e){
+    if(e&&e.name!=='AbortError')toast('请直接长按上方图片保存到相册');
+  }
+};
+$('saveDl').onclick=async()=>{
+  let blob=lastSaveBlob;
+  if(!blob&&lastSaveData)blob=await(await fetch(lastSaveData)).blob();
+  const url=blob?URL.createObjectURL(blob):lastSaveData;
+  const a=document.createElement('a');a.href=url;a.download=lastSaveName;document.body.appendChild(a);a.click();a.remove();
+  if(blob)setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast('已触发下载');
+};
 $('save').onclick=()=>saveCanvas(face(cur,'f'),`撕拉片-${cur.id}.png`);
 $('saveB').onclick=()=>saveCanvas(face(cur,'b'),`撕拉片背面-${cur.id}.png`);
+$('saveBoth').onclick=()=>saveCanvas(composeBoth(cur),`撕拉片双面-${cur.id}.png`);
 $('saveX').onclick=()=>$('saveModal').classList.remove('on');
 let armed=0;
 $('del').onclick=async()=>{if(Date.now()-armed>3000){armed=Date.now();$('del').textContent='再点一次';return}await dropRec(cur.id);go('vAlbum');album()};
