@@ -1,5 +1,6 @@
-/* 抠图存贴纸 + 多种尺寸透明亚克力双面撕膜咕卡模块 */
+/* 抠图存贴纸 + 多种尺寸透明亚克力双面撕膜咕卡模块 + 检查更新 */
 (function(){
+  const GUKA_VERSION = '2026.12.28-2';
   const style = document.createElement('style');
   style.textContent = `
     .gkBtnRow{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:8px}
@@ -31,8 +32,85 @@
     .gkMiniItem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
     .gkMiniItem img{width:38px;height:38px;object-fit:contain}
     .gkMiniItem span{font-size:10px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .updBox{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.65;color:#444}
   `;
   document.head.appendChild(style);
+
+  /* ---------- 挂入「检查更新」功能（针对桌面 PWA 缓存刷新慢） ---------- */
+  const hdrTools = document.querySelector('.hdrTools');
+  if (hdrTools && !$('checkUpdBtn')) {
+    const uBtn = document.createElement('button');
+    uBtn.id = 'checkUpdBtn';
+    uBtn.className = 'hdrBtn';
+    uBtn.textContent = '查更新';
+    uBtn.onclick = () => checkUpdate(true);
+    hdrTools.insertBefore(uBtn, hdrTools.firstChild);
+  }
+
+  const updModal = document.createElement('div');
+  updModal.id = 'updModal';
+  updModal.className = 'modal center';
+  updModal.innerHTML = `
+    <div class="dialog">
+      <h3>check update.</h3>
+      <span class="subtag" id="updSub">当前版本 ${typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''}</span>
+      <div class="updBox" id="updMsg">正在连接服务器检查最新版本…</div>
+      <div class="row" style="margin-top:14px;gap:8px;justify-content:center">
+        <button id="updClose" style="flex:1">关闭</button>
+        <button class="dark" id="updGo" style="flex:1.4">强制拉取最新</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(updModal);
+  $('updClose').onclick = () => updModal.classList.remove('on');
+
+  function forceReloadLatest() {
+    const url = location.pathname + '?_upd=' + Date.now() + (location.hash || '');
+    location.replace(url);
+  }
+
+  async function checkUpdate(manual) {
+    if (manual) {
+      $('updMsg').textContent = '正在检查远端最新版本（绕过桌面缓存）…';
+      $('updGo').textContent = '强制拉取最新';
+      $('updGo').onclick = forceReloadLatest;
+      updModal.classList.add('on');
+    }
+    try {
+      const ts = Date.now();
+      const [resHtml, resGuka] = await Promise.all([
+        fetch(location.pathname + '?_chk=' + ts, { cache: 'no-store' }),
+        fetch('guka.js?_chk=' + ts, { cache: 'no-store' }).catch(() => null)
+      ]);
+      if (!resHtml.ok) throw new Error('HTTP ' + resHtml.status);
+      const htmlText = await resHtml.text();
+      const gukaText = resGuka && resGuka.ok ? await resGuka.text() : '';
+      const mVer = htmlText.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+      const mGuka = gukaText.match(/const\s+GUKA_VERSION\s*=\s*['"]([^'"]+)['"]/);
+      const remoteApp = mVer ? mVer[1] : '';
+      const remoteGuka = mGuka ? mGuka[1] : '';
+      const localApp = typeof APP_VERSION !== 'undefined' ? APP_VERSION : '';
+      const hasNew = (remoteApp && remoteApp !== localApp) || (remoteGuka && remoteGuka !== GUKA_VERSION);
+
+      if (hasNew) {
+        $('updSub').textContent = `发现新版 · ${remoteApp || localApp}`;
+        $('updMsg').innerHTML = `检测到新版本啦！<br>当前缓存：${localApp} (${GUKA_VERSION})<br>远端最新：<b>${remoteApp || localApp} (${remoteGuka || GUKA_VERSION})</b><br><small style="color:#888">点下方按钮立即绕过桌面缓存载入新版（本地相册和 API 设置不会丢失）</small>`;
+        $('updGo').textContent = '立即更新';
+        $('updGo').onclick = forceReloadLatest;
+        updModal.classList.add('on');
+      } else if (manual) {
+        $('updSub').textContent = `当前版本 ${localApp}`;
+        $('updMsg').innerHTML = `当前已是最新版本号（${localApp} · ${GUKA_VERSION}）。<br><small style="color:#888">如果刚才刚推过代码、桌面端还没刷新过来，也可以点右侧按钮强制清缓存重载。</small>`;
+        $('updGo').textContent = '仍强制刷新';
+        $('updGo').onclick = forceReloadLatest;
+      }
+    } catch (e) {
+      if (manual) {
+        $('updMsg').textContent = '检查失败：' + (e && e.message || '网络异常') + '。你也可以直接点右侧尝试强制刷新。';
+      }
+    }
+  }
+  setTimeout(() => checkUpdate(false), 1800);
 
   /* ---------- 挂入页面入口 ---------- */
   const pickBtn = $('pickPhoto');
@@ -192,7 +270,6 @@
     cutHistory = [];
     cutLastSeed = null;
     cutImg = img;
-    // 默认自动从四角采样一次浅色边缘抠图试预览不破坏，提示用户点击背景
   }
 
   function pushCutHistory() {
@@ -434,14 +511,12 @@
     const x = cvs.getContext('2d');
     x.clearRect(0, 0, S.w, S.h);
 
-    // 亚克力底板与立体倒角高光
     x.save();
     roundClip(x, S.w, S.h, S.r, 12);
     x.fillStyle = T.fill;
     x.fill();
     x.clip();
 
-    // 细闪粒子
     if (T.glitter) {
       const r = rnd(side === 'f' ? 901 : 902);
       for (let i = 0; i < 160; i++) {
@@ -451,7 +526,6 @@
       }
     }
 
-    // 中间夹层照片（正面正常显示，背面镜像半透隐约透视）
     if (gkPhotoImg) {
       const iw = S.w - 76, ih = S.h - 110, ix = 38, iy = 66;
       x.save();
@@ -470,7 +544,6 @@
       x.restore();
     }
 
-    // 对角高光带
     const gl = x.createLinearGradient(0, 0, S.w, S.h * 0.75);
     gl.addColorStop(0, 'rgba(255,255,255,0.34)');
     gl.addColorStop(0.24, 'rgba(255,255,255,0.04)');
@@ -481,14 +554,12 @@
     x.fillRect(0, 0, S.w, S.h);
     x.restore();
 
-    // 当前面装饰物（贴纸与文字）
     x.save();
     roundClip(x, S.w, S.h, S.r, 12);
     x.clip();
     (gk.items || []).filter(i => i.side === side).forEach(it => drawItem(x, it));
     x.restore();
 
-    // 亚克力厚边轮廓 + 内高光线
     x.save();
     roundClip(x, S.w, S.h, S.r, 12);
     x.lineWidth = 6; x.strokeStyle = T.edge; x.stroke();
@@ -496,7 +567,6 @@
     x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,255,255,0.82)'; x.stroke();
     x.restore();
 
-    // 顶部挂链圆孔
     if (S.hole) {
       const hx = S.w / 2, hy = 38;
       x.save();
