@@ -337,11 +337,17 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
   <div class="label">PROTOCOL · 接口类型</div>
   <div class="row" id="apiProto"></div>
   <div class="label">BASE URL · 接口地址</div>
-  <input class="field" id="apiBase" placeholder="https://api.openai.com/v1">
+  <input class="field" id="apiBase" placeholder="https://api.jiuzhan.top/v1">
+  <div class="label">ENDPOINT PATH · 自定义请求路径（可选，留空走默认）</div>
+  <input class="field" id="apiPath" placeholder="例如：/chat/completions 或 /images/generations">
   <div class="label">API KEY · 密钥（仅存本地）</div>
   <input class="field" id="apiKey" type="password" placeholder="sk-...">
   <div class="label">MODEL · 生图模型 ID</div>
-  <input class="field" id="apiModel" placeholder="例如 gemini-2.5-flash-image / gpt-image-1">
+  <div class="dateRow">
+    <input class="field" id="apiModel" placeholder="例如 gemini-2.5-flash-image / gpt-image-1">
+    <button type="button" id="apiFetchModels">拉取模型</button>
+  </div>
+  <div class="scroll" id="apiModelList" style="margin-top:8px;display:none"></div>
   <div class="label">SIZE · 尺寸（可选）</div>
   <div class="row" id="apiSize"></div>
   <div class="row" style="margin-top:16px"><button id="apiClear">清空当前输入</button></div>
@@ -427,9 +433,13 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 const $=id=>document.getElementById(id);
 
 /* ---------- 版本、免责声明与一人一码后端配置 ---------- */
-const APP_VERSION='2026.12.28-v2.3';
+const APP_VERSION='2026.12.28-v2.4';
 const DISCLAIMER_VER='2026.12.27';
 const CHANGELOG=[
+  {ver:'v2.4 · 2026.12.28',items:[
+    '生图 API 设置新增「拉取模型」按钮，填好地址和 Key 后一键拉取并点选模型',
+    '新增「自定义请求路径（ENDPOINT PATH）」，支持各家反代/中转站自定义端口与路径'
+  ]},
   {ver:'v2.3 · 2026.12.28',items:[
     '亚克力咕卡台 & 相纸边框新增自定义色轮，支持自由调色（亚克力底色、写字颜色、相纸边框）',
     '顶部新增「查更新」按钮，支持一键绕过桌面 PWA 缓存强制拉取最新版'
@@ -526,7 +536,7 @@ let cfg=Object.assign({
   mode:'both',scene:0,sceneKey:'',customScenes:[],customSceneText:'',extraText:'',
   look:'peel',useBuiltIn:true,exposure:'over',pixel:'low',
   time:'day',fmt:'classic',stamp:false,stampStyle:'orange',stampDate:'',mute:false,album:'grid',
-  api:{proto:'chat',base:'',key:'',model:'',size:'auto'},
+  api:{proto:'chat',base:'',path:'',key:'',model:'',size:'auto'},
   apiProfiles:[],activeApiId:''
 },savedCfg);
 if(!Array.isArray(cfg.customScenes))cfg.customScenes=[];
@@ -535,12 +545,12 @@ if(!cfg.sceneKey){cfg.sceneKey=PRESET_SCENES[cfg.scene]?'p_'+cfg.scene:'p_0'}
 if(!LOOKS.some(l=>l.id===cfg.look))cfg.look=cfg.useBuiltIn===false?'custom':'peel';
 cfg.time=cfg.time||'day';cfg.fmt=cfg.fmt||'classic';cfg.album=cfg.album||'grid';
 cfg.stampStyle=STAMPS.some(s=>s[0]===cfg.stampStyle)?cfg.stampStyle:'orange';
-cfg.api=Object.assign({proto:'chat',base:'',key:'',model:'',size:'auto'},cfg.api||{});
+cfg.api=Object.assign({proto:'chat',base:'',path:'',key:'',model:'',size:'auto'},cfg.api||{});
 if(!['over','none'].includes(cfg.exposure))cfg.exposure='over';
 if(!['normal','low'].includes(cfg.pixel))cfg.pixel='low';
 if(!cfg.apiProfiles.length&&(cfg.api.base||cfg.api.key||cfg.api.model)){
   const id='api_'+Date.now();
-  cfg.apiProfiles.push({id,name:(cfg.api.model||'默认配置').slice(0,16),proto:cfg.api.proto||'chat',base:cfg.api.base||'',key:cfg.api.key||'',model:cfg.api.model||'',size:cfg.api.size||'auto'});
+  cfg.apiProfiles.push({id,name:(cfg.api.model||'默认配置').slice(0,16),proto:cfg.api.proto||'chat',base:cfg.api.base||'',path:cfg.api.path||'',key:cfg.api.key||'',model:cfg.api.model||'',size:cfg.api.size||'auto'});
   cfg.activeApiId=id;
   try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}
 }
@@ -1026,7 +1036,7 @@ function activeApiProfile(){
 function applyApiProfile(p){
   if(!p)return;
   cfg.activeApiId=p.id;
-  cfg.api={proto:p.proto||'chat',base:p.base||'',key:p.key||'',model:p.model||'',size:p.size||'auto'};
+  cfg.api={proto:p.proto||'chat',base:p.base||'',path:p.path||'',key:p.key||'',model:p.model||'',size:p.size||'auto'};
   persist();
   syncApiSummary();
 }
@@ -1054,8 +1064,11 @@ function syncApiSummary(){
 function fillApiInputs(d){
   $('apiProfileName').value=d.name||'';
   $('apiBase').value=d.base||'';
+  $('apiPath').value=d.path||'';
   $('apiKey').value=d.key||'';
   $('apiModel').value=d.model||'';
+  $('apiModelList').style.display='none';
+  $('apiModelList').innerHTML='';
 }
 function syncApiModal(){
   const box=$('apiProfiles');box.innerHTML='';
@@ -1076,10 +1089,10 @@ function syncApiModal(){
       cfg.apiProfiles=cfg.apiProfiles.filter(x=>x.id!==p.id);
       if(cfg.activeApiId===p.id){
         if(cfg.apiProfiles[0])applyApiProfile(cfg.apiProfiles[0]);
-        else{cfg.activeApiId='';cfg.api={proto:'chat',base:'',key:'',model:'',size:'auto'};persist();syncApiSummary()}
+        else{cfg.activeApiId='';cfg.api={proto:'chat',base:'',path:'',key:'',model:'',size:'auto'};persist();syncApiSummary()}
       }
       if(draftApi.id===p.id){
-        draftApi=cfg.apiProfiles[0]?Object.assign({},cfg.apiProfiles[0]):{id:'',name:'',proto:'chat',base:'',key:'',model:'',size:'auto'};
+        draftApi=cfg.apiProfiles[0]?Object.assign({},cfg.apiProfiles[0]):{id:'',name:'',proto:'chat',base:'',path:'',key:'',model:'',size:'auto'};
         fillApiInputs(draftApi);
       }else persist();
       syncApiModal();
@@ -1088,7 +1101,7 @@ function syncApiModal(){
   });
   const add=document.createElement('button');add.className='chip'+(!draftApi.id?' on':'');add.textContent='＋ 新建方案';
   add.onclick=()=>{
-    draftApi={id:'',name:'',proto:'chat',base:'',key:'',model:'',size:'auto'};
+    draftApi={id:'',name:'',proto:'chat',base:'',path:'',key:'',model:'',size:'auto'};
     fillApiInputs(draftApi);syncApiModal();$('apiProfileName').focus();
   };
   box.appendChild(add);
@@ -1096,7 +1109,7 @@ function syncApiModal(){
   chips('apiProto',PROTOS.map(p=>[p[0],p[1]]),draftApi.proto,k=>{draftApi.proto=k;syncApiModal()});
   chips('apiSize',API_SIZES,draftApi.size||'auto',k=>{draftApi.size=k;syncApiModal()});
   const p=PROTOS.find(x=>x[0]===draftApi.proto);
-  $('apiHint').textContent=p[2]+'\n接口地址填到 /v1（如 https://api.openai.com/v1），Gemini 填到 /v1beta；若浏览器直连报跨域错误，请换支持 CORS 的中转接口';
+  $('apiHint').textContent=p[2]+'\n接口地址填到 /v1（如 https://api.jiuzhan.top/v1），Gemini 填到 /v1beta；若需要自定义请求路径可在下方填写（留空则按协议自动拼接）。';
 }
 $('apiBtn').onclick=()=>{
   const curP=activeApiProfile();
@@ -1106,20 +1119,62 @@ $('apiBtn').onclick=()=>{
 };
 $('apiX').onclick=()=>$('apiModal').classList.remove('on');
 $('apiSave').onclick=()=>{
-  const base=$('apiBase').value.trim(),key=$('apiKey').value.trim(),model=$('apiModel').value.trim();
+  const base=$('apiBase').value.trim(),path=$('apiPath').value.trim(),key=$('apiKey').value.trim(),model=$('apiModel').value.trim();
   const name=($('apiProfileName').value.trim()||model||'配置'+(cfg.apiProfiles.length+1)).slice(0,16);
-  const item={id:draftApi.id||('api_'+Date.now()),name,proto:draftApi.proto||'chat',base,key,model,size:draftApi.size||'auto'};
+  const item={id:draftApi.id||('api_'+Date.now()),name,proto:draftApi.proto||'chat',base,path,key,model,size:draftApi.size||'auto'};
   if(base||key||model){
     const idx=cfg.apiProfiles.findIndex(x=>x.id===item.id);
     if(idx>=0)cfg.apiProfiles[idx]=item;else cfg.apiProfiles.push(item);
     cfg.activeApiId=item.id;
   }
-  cfg.api={proto:item.proto,base:item.base,key:item.key,model:item.model,size:item.size};
+  cfg.api={proto:item.proto,base:item.base,path:item.path,key:item.key,model:item.model,size:item.size};
   persist();syncApiSummary();$('apiModal').classList.remove('on');toast('已保存：'+name);
 };
 $('apiClear').onclick=()=>{
-  draftApi={id:draftApi.id,name:'',proto:'chat',base:'',key:'',model:'',size:'auto'};
+  draftApi={id:draftApi.id,name:'',proto:'chat',base:'',path:'',key:'',model:'',size:'auto'};
   fillApiInputs(draftApi);syncApiModal();toast('已清空当前输入');
+};
+$('apiFetchModels').onclick=async()=>{
+  const base=$('apiBase').value.trim(),key=$('apiKey').value.trim();
+  if(!base||!key)return toast('先填接口地址和 Key 再拉取');
+  const btn=$('apiFetchModels'),list=$('apiModelList');
+  btn.disabled=true;btn.textContent='拉取中…';
+  try{
+    const b=base.replace(/\/+$/,'');
+    let url='',headers={};
+    if(draftApi.proto==='gemini'){
+      url=b.endsWith('/models')?b:`${b}/models`;
+      headers={'x-goog-api-key':key};
+    }else{
+      url=b.endsWith('/models')?b:`${b}/models`;
+      headers={Authorization:`Bearer ${key}`};
+    }
+    const r=await fetch(url,{headers});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error&&j.error.message||`HTTP ${r.status}`);
+    let ids=[];
+    if(Array.isArray(j.data))ids=j.data.map(x=>x.id).filter(Boolean);
+    else if(Array.isArray(j.models))ids=j.models.map(x=>(x.name||'').replace(/^models\//,'')).filter(Boolean);
+    if(!ids.length)throw new Error('接口没返回可用模型');
+    list.innerHTML='';list.style.display='flex';
+    const curM=$('apiModel').value.trim();
+    ids.forEach(id=>{
+      const mBtn=document.createElement('button');
+      mBtn.type='button';
+      mBtn.className='chip'+(id===curM?' on':'');
+      mBtn.textContent=id;
+      mBtn.onclick=()=>{
+        $('apiModel').value=id;
+        [...list.children].forEach(x=>x.classList.toggle('on',x===mBtn));
+        SFX.tick();
+      };
+      list.appendChild(mBtn);
+    });
+    toast(`已拉取 ${ids.length} 个模型，点选即可`);
+  }catch(e){
+    toast('拉取失败：'+(e&&e.message||'请检查地址、Key 或跨域'));
+  }
+  btn.disabled=false;btn.textContent='拉取模型';
 };
 syncApiSummary();
 
@@ -1152,8 +1207,13 @@ $('refMeDel').onclick=async e=>{e.stopPropagation();refMe='';await setKV('ref_me
 Promise.all([getKV('ref_him'),getKV('ref_me')]).then(([h,m])=>{if(h)refHim=h;if(m)refMe=m;syncRefs()});
 
 /* ---------- 调用用户填的生图 API ---------- */
-function apiEndpoint(base,suffix){
+function apiEndpoint(base,suffix,customPath){
   const b=base.replace(/\/+$/,'');
+  const p=(customPath||'').trim();
+  if(p){
+    if(/^https?:\/\//i.test(p))return p;
+    return b+(p.startsWith('/')?p:'/'+p);
+  }
   if(b.endsWith(suffix))return b;
   return b+suffix;
 }
@@ -1182,7 +1242,7 @@ async function generateViaAPI(prompt,refs){
         const blob=await(await fetch(refs[i])).blob();
         fd.append(refs.length>1?'image[]':'image',blob,`ref${i}.jpg`);
       }
-      const r=await fetch(apiEndpoint(a.base,'/images/edits'),{method:'POST',headers:{Authorization:`Bearer ${a.key}`},body:fd});
+      const r=await fetch(apiEndpoint(a.base,'/images/edits',a.path),{method:'POST',headers:{Authorization:`Bearer ${a.key}`},body:fd});
       const j=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(j.error&&j.error.message||`HTTP ${r.status}`);
       const item=j.data&&j.data[0];
@@ -1190,7 +1250,7 @@ async function generateViaAPI(prompt,refs){
     }else{
       const body={model:a.model,prompt,n:1};
       if(a.size&&a.size!=='auto')body.size=a.size;
-      const r=await fetch(apiEndpoint(a.base,'/images/generations'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${a.key}`},body:JSON.stringify(body)});
+      const r=await fetch(apiEndpoint(a.base,'/images/generations',a.path),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${a.key}`},body:JSON.stringify(body)});
       const j=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(j.error&&j.error.message||`HTTP ${r.status}`);
       const item=j.data&&j.data[0];
@@ -1198,7 +1258,7 @@ async function generateViaAPI(prompt,refs){
     }
   }else if(a.proto==='chat'){
     const content=refs.length?[...refs.map(u=>({type:'image_url',image_url:{url:u}})),{type:'text',text:prompt}]:prompt;
-    const r=await fetch(apiEndpoint(a.base,'/chat/completions'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${a.key}`},body:JSON.stringify({model:a.model,messages:[{role:'user',content}]})});
+    const r=await fetch(apiEndpoint(a.base,'/chat/completions',a.path),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${a.key}`},body:JSON.stringify({model:a.model,messages:[{role:'user',content}]})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error&&j.error.message||`HTTP ${r.status}`);
     const m=j.choices&&j.choices[0]&&j.choices[0].message||{};
@@ -1216,7 +1276,7 @@ async function generateViaAPI(prompt,refs){
     if(!imgSrc&&typeof m.content==='string')imgSrc=extractImg(m.content);
   }else{
     const base=a.base.replace(/\/+$/,'');
-    const url=base.includes(':generateContent')?base:`${base}/models/${encodeURIComponent(a.model)}:generateContent`;
+    const url=a.path?apiEndpoint(a.base,'',a.path):(base.includes(':generateContent')?base:`${base}/models/${encodeURIComponent(a.model)}:generateContent`);
     const parts=[...refs.map(u=>{const [hd,b64]=u.split(',');return{inlineData:{mimeType:(hd.match(/:(.*?);/)||[])[1]||'image/jpeg',data:b64}}}),{text:prompt}];
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':a.key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
     const j=await r.json().catch(()=>({}));
