@@ -43,6 +43,7 @@
 
   async function pullAlbum() {
     const res = await fetch(`${WORKER_URL}/api/album?room=${encodeURIComponent(ROOM)}`);
+    if (!res.ok) throw new Error('拉取失败 ' + res.status);
     const data = await res.json();
     if (!data.ok || !Array.isArray(data.list)) return 0;
 
@@ -68,11 +69,19 @@
     localList.sort((a, b) => (b.id || 0) - (a.id || 0));
     let pushed = 0;
     for (const photo of localList.slice(0, 10)) {
-      await fetch(`${WORKER_URL}/api/sync`, {
+      const res = await fetch(`${WORKER_URL}/api/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ room: ROOM, photo })
       });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`上传 ${res.status}: ${txt.slice(0, 40)}`);
+      }
+      const data = await res.json().catch(() => ({}));
+      if (data && data.ok === false) {
+        throw new Error(data.msg || data.error || '上传被拒绝');
+      }
       pushed++;
     }
     return pushed;
@@ -104,19 +113,21 @@
       btn.disabled = true;
       btn.textContent = '同步中...';
       try {
-        await pushLatest();
+        const pushed = await pushLatest();
         const updated = await pullAlbum();
-        btn.textContent = updated > 0 ? `已同步 ${updated} 张 ✓` : '已是最新 ✓';
+        btn.textContent = updated > 0
+          ? `推${pushed} 拉${updated} ✓`
+          : `已上传 ${pushed} 张 ✓`;
         if (updated > 0) {
           setTimeout(() => location.reload(), 600);
         }
       } catch (e) {
-        btn.textContent = '同步失败';
+        btn.textContent = '失败: ' + (e && e.message ? e.message : '未知错误');
       } finally {
         setTimeout(() => {
           btn.disabled = false;
           btn.textContent = '☁ 同步相册';
-        }, 1800);
+        }, 3000);
       }
     };
     document.body.appendChild(btn);
