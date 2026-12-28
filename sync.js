@@ -1,6 +1,6 @@
 (function () {
   const WORKER_URL = 'https://tiny-breeze-9848-peel-apart-mcp.2776520369.workers.dev';
-  const ROOM = 'default';
+  const ROOM = 'vv_yunan';
   const DB_NAME = 'peel_web';
   const DB_VER = 2;
   const STORE_NAME = 'p';
