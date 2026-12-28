@@ -1,6 +1,6 @@
 /* 抠图存贴纸 + 多种尺寸透明亚克力双面撕膜咕卡模块 + 检查更新 */
 (function(){
-  const GUKA_VERSION = '2026.12.28-4';
+  const GUKA_VERSION = '2026.12.28-5';
   const style = document.createElement('style');
   style.textContent = `
     .gkBtnRow{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:8px}
@@ -28,6 +28,9 @@
     .gkHint{font-size:11px;color:var(--sub);text-align:center;line-height:1.6;margin:6px 0}
     .gkSwatch{width:30px;height:30px;border-radius:50%;padding:0;border:1px solid rgba(0,0,0,.15)}
     .gkSwatch.on{outline:1.5px solid var(--ink);outline-offset:2px}
+    .gkColorPick{width:30px;height:30px;border-radius:50%;padding:0;border:1px solid rgba(0,0,0,.15);overflow:hidden;cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red)}
+    .gkColorPick.on{outline:1.5px solid var(--ink);outline-offset:2px}
+    .gkColorPick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
     .gkMiniGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
     .gkMiniItem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
     .gkMiniItem img{width:38px;height:38px;object-fit:contain}
@@ -497,6 +500,15 @@
     { id: 'glitter', n: '细闪透', fill: 'rgba(242,246,252,0.26)', edge: 'rgba(182,194,214,0.82)', color: '#f8fbff', glitter: true }
   ];
 
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16)
+    };
+  }
+
   let gk = null, gkPhotoImg = null, gkRy = 0, gkSel = null;
   const gkFt = $('gkFt').firstElementChild, gkBk = $('gkBk').firstElementChild, gkFilm = $('gkFilmCanvas');
   const gkFG = gkFilm.getContext('2d');
@@ -506,9 +518,21 @@
     rr_(x, pad, pad, w - pad * 2, h - pad * 2, r);
   }
 
+  function getGkTintStyle() {
+    if (gk.tint === 'custom' && gk.customTint) {
+      const { r, g, b } = hexToRgb(gk.customTint);
+      return {
+        fill: `rgba(${r},${g},${b},0.28)`,
+        edge: `rgba(${r},${g},${b},0.75)`,
+        glitter: false
+      };
+    }
+    return GK_TINTS.find(t => t.id === gk.tint) || GK_TINTS[0];
+  }
+
   function drawAcrylicFace(cvs, side) {
     const S = GK_SIZES[gk.size] || GK_SIZES.rect;
-    const T = GK_TINTS.find(t => t.id === gk.tint) || GK_TINTS[0];
+    const T = getGkTintStyle();
     cvs.width = S.w; cvs.height = S.h;
     const x = cvs.getContext('2d');
     x.clearRect(0, 0, S.w, S.h);
@@ -765,6 +789,24 @@
       b.onclick = () => { gk.tint = t.id; SFX.tick(); redrawGk(); syncGkBaseControls(); };
       tb.appendChild(b);
     });
+    const cp = document.createElement('label');
+    cp.className = 'gkColorPick' + (gk.tint === 'custom' ? ' on' : '');
+    cp.title = '自定义亚克力底色';
+    if (gk.tint === 'custom' && gk.customTint) cp.style.background = gk.customTint;
+    const ci = document.createElement('input');
+    ci.type = 'color';
+    ci.value = gk.customTint || '#ffd4e2';
+    ci.oninput = e => {
+      gk.tint = 'custom';
+      gk.customTint = e.target.value;
+      cp.style.background = e.target.value;
+      [...tb.children].forEach(x => x.classList.remove('on'));
+      cp.classList.add('on');
+      redrawGk();
+    };
+    cp.appendChild(ci);
+    tb.appendChild(cp);
+
     $('gkPhotoCtrl').style.display = gkPhotoImg ? '' : 'none';
     $('gkPz').value = gk.pz || 100; $('gkPx').value = gk.px || 0; $('gkPy').value = gk.py || 0;
   }
@@ -881,6 +923,21 @@
     };
     tcBox.appendChild(b);
   });
+  const txtCp = document.createElement('label');
+  txtCp.className = 'gkColorPick';
+  txtCp.title = '自定义写字颜色';
+  const txtCi = document.createElement('input');
+  txtCi.type = 'color';
+  txtCi.value = gkTxtColor;
+  txtCi.oninput = e => {
+    gkTxtColor = e.target.value;
+    txtCp.style.background = e.target.value;
+    [...tcBox.children].forEach(x => x.classList.remove('on'));
+    txtCp.classList.add('on');
+  };
+  txtCp.appendChild(txtCi);
+  tcBox.appendChild(txtCp);
+
   $('gkAddText').onclick = () => {
     const side = gkSide();
     if (!(side === 'f' ? gk.peeledF : gk.peeledB)) return toast('先撕掉这面保护膜再写字');
