@@ -80,6 +80,9 @@ input.field{border-radius:12px;padding:10px 12px;font-size:14px;resize:none}
 .panel{display:none;min-height:80px}.panel.on{display:block}
 .panel .row{justify-content:center;margin-bottom:8px}
 .dot{width:34px;height:34px;border-radius:50%;padding:0}.dot.on{outline:1.5px solid var(--ink);outline-offset:2px}
+.colorPick{width:34px;height:34px;border-radius:50%;padding:0;border:1px solid var(--line);overflow:hidden;cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red)}
+.colorPick.on{outline:1.5px solid var(--ink);outline-offset:2px}
+.colorPick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 /* 预设贴纸库 */
 .stkHead{display:flex;align-items:center;justify-content:space-between;margin:12px 4px 8px;gap:6px}
 .stkHead span{font-size:10px;letter-spacing:2px;color:var(--sub);flex:1}
@@ -424,9 +427,13 @@ input[type=range]{width:100%;accent-color:#1c1c1d}
 const $=id=>document.getElementById(id);
 
 /* ---------- 版本、免责声明与一人一码后端配置 ---------- */
-const APP_VERSION='2026.12.28-v2.2';
+const APP_VERSION='2026.12.28-v2.3';
 const DISCLAIMER_VER='2026.12.27';
 const CHANGELOG=[
+  {ver:'v2.3 · 2026.12.28',items:[
+    '亚克力咕卡台 & 相纸边框新增自定义色轮，支持自由调色（亚克力底色、写字颜色、相纸边框）',
+    '顶部新增「查更新」按钮，支持一键绕过桌面 PWA 缓存强制拉取最新版'
+  ]},
   {ver:'v2.2 · 2026.12.28',items:[
     '多组 API 方案：支持保存多套中转站/模型配置，弹窗内或主页一行胶囊一键切换',
     '记忆草稿：拍摄补充框（穿搭/姿势）自动保存到本地，刷新页面不丢失',
@@ -859,7 +866,7 @@ function drawStamp(x,rec,L,R,B,F){
 function paper(rec,q){
   const c=mk(720,930),x=c.getContext('2d'),r=rnd(rec.id+9),k=rec.frame||'white';
   if(k==='custom'&&im.frame)cover(x,im.frame,0,0,720,930);
-  else{if(k==='rainbow'){const g=x.createLinearGradient(0,0,720,930);['#f3b4b4','#f6d6a8','#f4efb0','#bfe3c0','#b5d4ee','#d2c0ec'].forEach((s,i)=>g.addColorStop(i/5,s));x.fillStyle=g}else x.fillStyle=FRAMES[k]||FRAMES.white;x.fillRect(0,0,720,930)}
+  else{if(k==='rainbow'){const g=x.createLinearGradient(0,0,720,930);['#f3b4b4','#f6d6a8','#f4efb0','#bfe3c0','#b5d4ee','#d2c0ec'].forEach((s,i)=>g.addColorStop(i/5,s));x.fillStyle=g}else if(k.startsWith('#'))x.fillStyle=k;else x.fillStyle=FRAMES[k]||FRAMES.white;x.fillRect(0,0,720,930)}
   for(let i=0;i<2600;i++){x.fillStyle=r()<.5?'rgba(255,255,255,.18)':'rgba(0,0,0,.035)';x.fillRect(r()*720,r()*930,1.6,1.6)}
   const F=FMTS[rec.fmt]||FMTS.classic;x.drawImage(develop(rec,q),F.x,F.y);
   const P=photoRect(rec,F.w,F.h),L=F.x+Math.max(0,P.x),R=F.x+Math.min(F.w,P.x+P.w),B=F.y+Math.max(0,Math.min(F.h,P.y+P.h));
@@ -1503,6 +1510,15 @@ function syncStudio(){
   Object.keys(FRAMES).concat('custom').forEach(k=>{const b=document.createElement('button');b.className='dot'+((cur.frame||'white')===k?' on':'');
     if(k==='custom'){b.textContent='＋';if(cur.frameImg)b.style.background=`url(${cur.frameImg}) center/cover`}else b.style.background=FRAMES[k];
     b.onclick=()=>{if(k==='custom'&&(!cur.frameImg||cur.frame==='custom'))return $('upload').click();cur.frame=k;rebuild();syncStudio()};fr.appendChild(b)});
+  const cp=document.createElement('label');
+  const isHex=(cur.frame||'').startsWith('#');
+  cp.className='colorPick'+(isHex?' on':'');
+  cp.title='自定义边框颜色';
+  if(isHex)cp.style.background=cur.frame;
+  const ci=document.createElement('input');ci.type='color';ci.value=isHex?cur.frame:'#fbfbf9';
+  ci.oninput=e=>{cur.frame=e.target.value;cp.style.background=e.target.value;[...fr.children].forEach(x=>x.classList.remove('on'));cp.classList.add('on');rebuild()};
+  cp.appendChild(ci);fr.appendChild(cp);
+
   chips('sFmt',Object.keys(FMTS).map(k=>[k,FMTS[k].n]),cur.fmt||'classic',k=>{cur.fmt=k;rebuild();syncStudio();SFX.page()});
   chips('sStamp',[[1,'时间戳 开'],[0,'时间戳 关']],cur.stamp?1:0,k=>{cur.stamp=!!k;rebuild();syncStudio()});
   $('sStampStyle').style.display=cur.stamp?'flex':'none';
@@ -1898,7 +1914,7 @@ bootGate();
 <script>
 (function(){
   var q=location.search.match(/_upd=(\d+)/);
-  var v='20261228-4';
+  var v='20261228-5';
   try{
     if(q)localStorage.setItem('peel_guka_bust',q[1]);
     var b=localStorage.getItem('peel_guka_bust');
