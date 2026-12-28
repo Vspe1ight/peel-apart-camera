@@ -1895,6 +1895,19 @@ well.onpointerup=well.onpointercancel=e=>{
 /* 启动：免责声明 -> 激活码 -> 更新公告 */
 bootGate();
 </script>
-<script src="guka.js?v=20261228"></script>
+<script>
+(function(){
+  var q=location.search.match(/_upd=(\d+)/);
+  var v='20261228-4';
+  try{
+    if(q)localStorage.setItem('peel_guka_bust',q[1]);
+    var b=localStorage.getItem('peel_guka_bust');
+    if(b)v=b;
+  }catch(e){}
+  var s=document.createElement('script');
+  s.src='guka.js?v='+encodeURIComponent(v);
+  document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>
