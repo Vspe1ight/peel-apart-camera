@@ -1,6 +1,6 @@
 /* 抠图存贴纸 + 多种尺寸透明亚克力双面撕膜咕卡模块 + 检查更新 */
 (function(){
-  const GUKA_VERSION = '2026.12.28-3';
+  const GUKA_VERSION = '2026.12.28-4';
   const style = document.createElement('style');
   style.textContent = `
     .gkBtnRow{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:8px}
@@ -65,7 +65,9 @@
   $('updClose').onclick = () => updModal.classList.remove('on');
 
   function forceReloadLatest() {
-    const url = location.pathname + '?_upd=' + Date.now() + (location.hash || '');
+    const ts = String(Date.now());
+    try { localStorage.setItem('peel_guka_bust', ts); } catch (e) {}
+    const url = location.pathname + '?_upd=' + ts + (location.hash || '');
     location.replace(url);
   }
 
