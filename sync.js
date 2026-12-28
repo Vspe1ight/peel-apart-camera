@@ -1,19 +1,44 @@
 (function () {
   const WORKER_URL = 'https://tiny-breeze-9848-peel-apart-mcp.2776520369.workers.dev';
   const ROOM = 'default';
+  const DB_NAME = 'peel_web';
+  const DB_VER = 2;
+  const STORE_NAME = 'p';
 
-  // 自动查找 localStorage 中的相册数组 key
-  function findAlbumKey() {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      try {
-        const v = JSON.parse(localStorage.getItem(k));
-        if (Array.isArray(v) && (v.length === 0 || (v[0] && typeof v[0].id !== 'undefined' && Array.isArray(v[0].items)))) {
-          return k;
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
         }
-      } catch (e) {}
-    }
-    return null;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        if (!db.objectStoreNames.contains('stk')) db.createObjectStore('stk', { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function getAllPhotos() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function putPhoto(photo) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(photo);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
   }
 
   async function pullAlbum() {
@@ -21,38 +46,26 @@
     const data = await res.json();
     if (!data.ok || !Array.isArray(data.list)) return 0;
 
-    const key = findAlbumKey();
-    if (!key) return 0;
-
-    let localList = [];
-    try { localList = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
-
-    let changed = 0;
+    const localList = await getAllPhotos();
     const map = new Map(localList.map(p => [p.id, p]));
+    let changed = 0;
+
     for (const remote of data.list) {
       const local = map.get(remote.id);
       if (!local) {
-        localList.unshift(remote);
+        await putPhoto(remote);
         changed++;
       } else if ((remote.updatedAt || 0) > (local.updatedAt || 0)) {
-        map.set(remote.id, remote);
-        const idx = localList.findIndex(p => p.id === remote.id);
-        if (idx >= 0) localList[idx] = remote;
+        await putPhoto(remote);
         changed++;
       }
-    }
-
-    if (changed > 0) {
-      localStorage.setItem(key, JSON.stringify(localList));
     }
     return changed;
   }
 
   async function pushLatest() {
-    const key = findAlbumKey();
-    if (!key) return 0;
-    let localList = [];
-    try { localList = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
+    const localList = await getAllPhotos();
+    localList.sort((a, b) => (b.id || 0) - (a.id || 0));
     let pushed = 0;
     for (const photo of localList.slice(0, 10)) {
       await fetch(`${WORKER_URL}/api/sync`, {
@@ -109,8 +122,13 @@
     document.body.appendChild(btn);
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', () => {
+      createSyncButton();
+      pullAlbum().catch(() => {});
+    });
+  } else {
     createSyncButton();
     pullAlbum().catch(() => {});
-  });
+  }
 })();
