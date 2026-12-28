@@ -1,6 +1,6 @@
 /* 抠图存贴纸 + 多种尺寸透明亚克力双面撕膜咕卡模块 + 检查更新 */
 (function(){
-  const GUKA_VERSION = '2026.12.28-2';
+  const GUKA_VERSION = '2026.12.28-3';
   const style = document.createElement('style');
   style.textContent = `
     .gkBtnRow{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:8px}
@@ -13,12 +13,12 @@
     .cutBox{position:relative;width:100%;aspect-ratio:3/4;max-height:52vh;margin:0 auto;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#e7e7e6 0 25%,#fff 0 50%) 0 0/16px 16px;touch-action:none}
     .cutBox canvas{width:100%;height:100%;display:block;object-fit:contain}
     #gkScene{perspective:1300px;-webkit-perspective:1300px;width:min(100%,310px);margin:4px auto;touch-action:none;cursor:grab;position:relative}
-    #gkCardWrap{position:relative;margin:0 auto;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.25,.9,.3,1)}
+    #gkCardWrap{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .55s cubic-bezier(.25,.9,.3,1)}
     .gkFace{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
     .gkFace canvas{width:100%;height:100%;display:block}
     #gkBk{transform:rotateY(180deg) translateZ(1px)}
     #gkFt{transform:rotateY(0deg) translateZ(1px)}
-    #gkFilmCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;touch-action:none}
+    #gkFilmCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:20;touch-action:none;cursor:grab}
     .gkBar{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0}
     .gkBar span{font-size:11px;color:var(--sub);letter-spacing:1.5px}
     .gkTabs{display:flex;justify-content:center;gap:4px;margin:4px 0 10px}
@@ -188,8 +188,8 @@
         <div id="gkCardWrap">
           <div class="gkFace" id="gkFt"><canvas></canvas></div>
           <div class="gkFace" id="gkBk"><canvas></canvas></div>
-          <canvas id="gkFilmCanvas"></canvas>
         </div>
+        <canvas id="gkFilmCanvas"></canvas>
       </div>
       <div class="gkBar"><span id="gkStatus"></span></div>
       <div class="gkTabs" id="gkTabs">
@@ -606,9 +606,11 @@
     gkFilm.width = S.w; gkFilm.height = S.h;
     if (peeled) {
       gkFilm.style.display = 'none';
+      gkFilm.style.pointerEvents = 'none';
       return;
     }
     gkFilm.style.display = 'block';
+    gkFilm.style.pointerEvents = 'auto';
     const sheet = makeGkFilmSheet(S.w, S.h, S.r, side === 'f' ? 'PROTECTIVE FILM · 正面保护膜' : 'PROTECTIVE FILM · 背面保护膜');
     gkFG.clearRect(0, 0, S.w, S.h);
     const C_ = { x: S.w, y: S.h }, ptNow = p || C_;
@@ -630,9 +632,10 @@
 
   function redrawGk() {
     const S = GK_SIZES[gk.size] || GK_SIZES.rect;
+    const scene = $('gkScene');
     const wrap = $('gkCardWrap');
-    wrap.style.aspectRatio = `${S.w}/${S.h}`;
-    wrap.style.width = S.w < 500 ? '205px' : '100%';
+    scene.style.aspectRatio = `${S.w}/${S.h}`;
+    scene.style.width = S.w < 500 ? '205px' : 'min(100%, 310px)';
     wrap.style.transform = `rotateY(${gkRy}deg)`;
     const back = gkSide() === 'b';
     $('gkFt').style.visibility = back ? 'hidden' : 'visible';
@@ -655,19 +658,24 @@
     }
   }
 
-  /* 撕膜交互 */
+  /* 撕膜交互（脱离 3D 容器，正反面右下角坐标始终准确无遮挡） */
   let gkFid = null, gkPeelPt = null;
   gkFilm.onpointerdown = e => {
+    e.preventDefault();
+    e.stopPropagation();
     const side = gkSide();
     if ((side === 'f' && gk.peeledF) || (side === 'b' && gk.peeledB)) return;
     unlockAC();
     const S = GK_SIZES[gk.size] || GK_SIZES.rect;
     const p = pt(e, gkFilm, S.w, S.h);
-    if (p.x < S.w * 0.45 || p.y < S.h * 0.55) return toast('从右下角开始往上撕');
-    gkFid = e.pointerId; gkFilm.setPointerCapture(gkFid); gkPeelPt = p;
+    if (p.x < S.w * 0.35 || p.y < S.h * 0.45) return toast('从右下角白角那里开始往上撕');
+    gkFid = e.pointerId;
+    try { gkFilm.setPointerCapture(gkFid); } catch (err) {}
+    gkPeelPt = p;
   };
   gkFilm.onpointermove = e => {
     if (e.pointerId !== gkFid) return;
+    e.preventDefault();
     const S = GK_SIZES[gk.size] || GK_SIZES.rect;
     gkPeelPt = pt(e, gkFilm, S.w, S.h);
     drawGkFilm(gkPeelPt);
@@ -676,7 +684,7 @@
   gkFilm.onpointerup = gkFilm.onpointercancel = e => {
     if (e.pointerId !== gkFid) return; gkFid = null;
     const S = GK_SIZES[gk.size] || GK_SIZES.rect;
-    if (Math.hypot(S.w - gkPeelPt.x, S.h - gkPeelPt.y) < Math.min(S.w, S.h) * 0.6) {
+    if (!gkPeelPt || Math.hypot(S.w - gkPeelPt.x, S.h - gkPeelPt.y) < Math.min(S.w, S.h) * 0.42) {
       drawGkFilm(); SFX.page(); return;
     }
     const side = gkSide(), from = gkPeelPt, t0 = performance.now();
@@ -697,7 +705,7 @@
   let gkMove = null, gkPinch = null;
   const gkSpot = e => {
     const S = GK_SIZES[gk.size] || GK_SIZES.rect;
-    return pt(e, $('gkCardWrap'), S.w, S.h);
+    return pt(e, gkScene, S.w, S.h);
   };
   const gkHit = (i, p) => {
     const a = -(i.r || 0) * Math.PI / 180, dx = p.x - i.x, dy = p.y - i.y;
