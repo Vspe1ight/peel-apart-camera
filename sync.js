@@ -5,6 +5,15 @@
   const DB_VER = 2;
   const STORE_NAME = 'p';
 
+  const PATCH_VER = '2026.12.31-v2.5';
+  const PATCH_LOG = {
+    ver: 'v2.5 · 2026.12.31',
+    items: [
+      '新增「直接拍照（普通照片）」：首页一键调用相机直拍，原图直出并存入相册，无需走撕拉片显影流程',
+      '成片保存栏新增「存原图」按钮，支持随时预览、分享或下载原始图片'
+    ]
+  };
+
   let lastOpenedPhotoId = null;
 
   function openDB() {
@@ -99,6 +108,80 @@
     } else {
       alert(msg);
     }
+  }
+
+  function injectVersionAndChangelog() {
+    try {
+      const tag = document.getElementById('logVerTag');
+      const box = document.getElementById('logContent');
+      const modal = document.getElementById('logModal');
+      const okBtn = document.getElementById('logOk');
+      const openBtn = document.getElementById('openLogBtn');
+      if (!box || !modal || !okBtn) return;
+
+      const patchLogUI = () => {
+        if (typeof CHANGELOG !== 'undefined' && Array.isArray(CHANGELOG)) {
+          if (!CHANGELOG.some(c => c.ver === PATCH_LOG.ver)) {
+            CHANGELOG.unshift(PATCH_LOG);
+          }
+        }
+        if (tag) tag.textContent = '版本 ' + PATCH_VER;
+        if (!box.dataset.v25Patched && !box.textContent.includes(PATCH_LOG.ver)) {
+          const h = document.createElement('div');
+          h.style.cssText = 'font-weight:600;margin:8px 0 6px;color:#1c1c1d';
+          h.textContent = PATCH_LOG.ver;
+          const ul = document.createElement('ul');
+          PATCH_LOG.items.forEach(it => {
+            const li = document.createElement('li');
+            li.textContent = it;
+            ul.appendChild(li);
+          });
+          box.insertBefore(ul, box.firstChild);
+          box.insertBefore(h, box.firstChild);
+          box.dataset.v25Patched = '1';
+        }
+      };
+
+      const openPatchedLog = forceSave => {
+        if (typeof showLogModal === 'function') {
+          showLogModal(false);
+        } else {
+          modal.classList.add('on');
+        }
+        box.dataset.v25Patched = '';
+        patchLogUI();
+        okBtn.onclick = () => {
+          modal.classList.remove('on');
+          if (forceSave) {
+            try { localStorage.setItem('peel_seen_ver', PATCH_VER); } catch (e) {}
+          }
+        };
+      };
+
+      if (typeof CHANGELOG !== 'undefined' && Array.isArray(CHANGELOG)) {
+        if (!CHANGELOG.some(c => c.ver === PATCH_LOG.ver)) {
+          CHANGELOG.unshift(PATCH_LOG);
+        }
+      }
+
+      if (openBtn) {
+        openBtn.onclick = () => openPatchedLog(false);
+      }
+
+      let seen = '';
+      let discOk = false;
+      try {
+        seen = localStorage.getItem('peel_seen_ver') || '';
+        discOk = typeof DISCLAIMER_VER !== 'undefined'
+          ? localStorage.getItem('peel_disclaimer_ok') === DISCLAIMER_VER
+          : !!localStorage.getItem('peel_disclaimer_ok');
+      } catch (e) {}
+
+      const licensed = typeof isLicensed === 'function' ? isLicensed() : true;
+      if (discOk && licensed && seen !== PATCH_VER) {
+        setTimeout(() => openPatchedLog(true), 250);
+      }
+    } catch (e) {}
   }
 
   function dataUrlToBlob(dataUrl) {
@@ -300,22 +383,25 @@
 
     const saveBoth = document.getElementById('saveBoth');
     if (saveBoth && saveBoth.parentNode && !document.getElementById('saveRawBtn')) {
-      const rawBtn = document.createElement('button');
-      rawBtn.id = 'saveRawBtn';
-      rawBtn.type = 'button';
-      rawBtn.textContent = '存原图';
-      rawBtn.onclick = async () => {
-        try {
-          const list = await getAllPhotos();
-          list.sort((a, b) => (b.id || 0) - (a.id || 0));
-          const target = list.find(p => p.id === lastOpenedPhotoId) || list[0];
-          if (!target || !target.img) return showToast('没找到这张照片的原图');
-          openPlainPreview(target.img, `原图-${target.id}.jpg`);
-        } catch (err) {
-          showToast('读取原图失败');
-        }
-      };
-      saveBoth.parentNode.insertBefore(rawBtn, saveBoth.parentNode.firstChild);
+      const rawBtn = document.getElementById('saveRawBtn');
+      if (!rawBtn) {
+        const newBtn = document.createElement('button');
+        newBtn.id = 'saveRawBtn';
+        newBtn.type = 'button';
+        newBtn.textContent = '存原图';
+        newBtn.onclick = async () => {
+          try {
+            const list = await getAllPhotos();
+            list.sort((a, b) => (b.id || 0) - (a.id || 0));
+            const target = list.find(p => p.id === lastOpenedPhotoId) || list[0];
+            if (!target || !target.img) return showToast('没找到这张照片的原图');
+            openPlainPreview(target.img, `原图-${target.id}.jpg`);
+          } catch (err) {
+            showToast('读取原图失败');
+          }
+        };
+        saveBoth.parentNode.insertBefore(newBtn, saveBoth.parentNode.firstChild);
+      }
     }
   }
 
@@ -368,6 +454,7 @@
   function init() {
     createSyncButton();
     injectPlainPhotoFeature();
+    injectVersionAndChangelog();
     pullAlbum().catch(() => {});
   }
 
