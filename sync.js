@@ -5,12 +5,13 @@
   const DB_VER = 2;
   const STORE_NAME = 'p';
 
-  const PATCH_VER = '2026.12.31-v2.5';
+  const PATCH_VER = '2026.12.31-v2.6';
   const PATCH_LOG = {
-    ver: 'v2.5 · 2026.12.31',
+    ver: 'v2.6 · 2026.12.31',
     items: [
-      '新增「直接拍照（普通照片）」：首页一键调用相机直拍，原图直出并存入相册，无需走撕拉片显影流程',
-      '成片保存栏新增「存原图」按钮，支持随时预览、分享或下载原始图片'
+      '「直接生图（普通照片）」改为直接调用生图 API：完全不附带撕拉片/胶片/直闪/构图等预设提示词，按你填的描述（与所选场景、参考图）原样直出',
+      '生成后直接弹出原图预览并存入相册，可长按保存、分享或下载原图，不走撕拉片显影流程',
+      '成片保存栏保留「存原图」按钮，随时查看与保存原始图片'
     ]
   };
 
@@ -104,7 +105,7 @@
       t.textContent = msg;
       t.classList.add('on');
       clearTimeout(window.__peelPlainToastT);
-      window.__peelPlainToastT = setTimeout(() => t.classList.remove('on'), 2600);
+      window.__peelPlainToastT = setTimeout(() => t.classList.remove('on'), 2800);
     } else {
       alert(msg);
     }
@@ -126,7 +127,7 @@
           }
         }
         if (tag) tag.textContent = '版本 ' + PATCH_VER;
-        if (!box.dataset.v25Patched && !box.textContent.includes(PATCH_LOG.ver)) {
+        if (!box.dataset.v26Patched && !box.textContent.includes(PATCH_LOG.ver)) {
           const h = document.createElement('div');
           h.style.cssText = 'font-weight:600;margin:8px 0 6px;color:#1c1c1d';
           h.textContent = PATCH_LOG.ver;
@@ -138,7 +139,7 @@
           });
           box.insertBefore(ul, box.firstChild);
           box.insertBefore(h, box.firstChild);
-          box.dataset.v25Patched = '1';
+          box.dataset.v26Patched = '1';
         }
       };
 
@@ -148,7 +149,7 @@
         } else {
           modal.classList.add('on');
         }
-        box.dataset.v25Patched = '';
+        box.dataset.v26Patched = '';
         patchLogUI();
         okBtn.onclick = () => {
           modal.classList.remove('on');
@@ -269,15 +270,6 @@
     modal.classList.add('on');
   }
 
-  function loadImage(src) {
-    return new Promise((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = src;
-    });
-  }
-
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = w;
@@ -292,77 +284,137 @@
     ctx.drawImage(img, sx, sy, w / s, h / s, 0, 0, w, h);
   }
 
-  function injectPlainPhotoFeature() {
-    if (document.getElementById('plainPhotoBtn')) return;
-    const pickBtn = document.getElementById('pickPhoto');
-    if (pickBtn && pickBtn.parentNode) {
-      const btn = document.createElement('button');
-      btn.id = 'plainPhotoBtn';
-      btn.className = 'subbtn';
-      btn.type = 'button';
-      btn.textContent = '直接拍照（普通照片）';
+  function buildRawPrompt() {
+    const extraEl = document.getElementById('extra');
+    const ex = extraEl ? extraEl.value.trim() : '';
+    let sc = '';
+    let label = '普通照片';
+    if (typeof activeScene === 'function') {
+      const act = activeScene();
+      sc = (act && act.desc ? act.desc : '').trim();
+      label = act && act.name ? act.name : '普通照片';
+    }
+    const mode = (typeof cfg !== 'undefined' && cfg && cfg.mode) ? cfg.mode : 'both';
+    const refs = [];
+    const h = (typeof refHim !== 'undefined') ? refHim : '';
+    const m = (typeof refMe !== 'undefined') ? refMe : '';
+    if (mode === 'both') {
+      if (h) refs.push(h);
+      if (m) refs.push(m);
+    } else if (mode === 'him') {
+      if (h) refs.push(h);
+    } else if (mode === 'me') {
+      if (m) refs.push(m);
+    }
 
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.id = 'plainCameraInput';
-      input.accept = 'image/*';
-      input.setAttribute('capture', 'environment');
-      input.hidden = true;
+    // 完全不附加任何撕拉片/胶片/直闪/灰紫/构图/水印提示词
+    const parts = [];
+    if (sc) parts.push(sc);
+    if (ex) parts.push(ex);
+    const prompt = parts.join('，').trim();
 
-      btn.onclick = () => input.click();
-      input.onchange = async e => {
-        const f = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!f) return;
-        const rd = new FileReader();
-        rd.onload = async () => {
-          try {
-            const raw = await loadImage(rd.result);
-            const k = Math.min(1, 2048 / Math.max(raw.width, raw.height));
-            const fullC = makeCanvas(Math.round(raw.width * k), Math.round(raw.height * k));
-            fullC.getContext('2d').drawImage(raw, 0, 0, fullC.width, fullC.height);
-            const imgData = fullC.toDataURL('image/jpeg', 0.94);
+    return { prompt, refs, mode, label };
+  }
 
-            const thumbC = makeCanvas(380, 485);
-            drawCover(thumbC.getContext('2d'), raw, 380, 485);
-            const thumbData = thumbC.toDataURL('image/png');
+  async function shootPlainAPI(btn) {
+    if (typeof busy !== 'undefined' && busy) return;
+    if (typeof cfg === 'undefined' || !cfg.api || !cfg.api.base || !cfg.api.key || !cfg.api.model) {
+      const apiBtn = document.getElementById('apiBtn');
+      if (apiBtn) apiBtn.click();
+      return showToast('请先配置生图 API');
+    }
+    if (typeof generateViaAPI !== 'function') {
+      return showToast('生图接口未就绪，请刷新页面');
+    }
 
-            const now = Date.now();
-            const rec = {
-              id: now,
-              updatedAt: now,
-              img: imgData,
-              thumb: thumbData,
-              mode: 'camera',
-              label: '普通照片',
-              look: 'custom',
-              useBuiltIn: false,
-              exposure: 'none',
-              pixel: 'normal',
-              q: 1,
-              peeled: true,
-              filter: 'none',
-              frame: 'white',
-              items: [],
-              fmt: 'classic',
-              time: 'day',
-              stamp: false,
-              stampStyle: 'orange',
-              stampAt: null
-            };
-            await putPhoto(rec);
-            lastOpenedPhotoId = rec.id;
-            showToast('已拍好并存入相册');
-            openPlainPreview(imgData, `普通照片-${now}.jpg`);
-          } catch (err) {
-            showToast('这张照片读取失败了');
-          }
-        };
-        rd.readAsDataURL(f);
+    const { prompt, refs, mode, label } = buildRawPrompt();
+    if (!prompt) {
+      const extraEl = document.getElementById('extra');
+      if (extraEl) extraEl.focus();
+      return showToast('先在下面写一下想拍什么');
+    }
+
+    const flash = document.getElementById('flash');
+    if (flash) {
+      flash.classList.remove('go');
+      void flash.offsetWidth;
+      flash.classList.add('go');
+    }
+    if (typeof SFX !== 'undefined' && SFX.shutter) SFX.shutter();
+    if (typeof buzz === 'function') buzz(25);
+
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '生图中…';
+    if (typeof busy !== 'undefined') busy = true;
+
+    try {
+      const raw = await generateViaAPI(prompt, refs);
+      const maxSide = 2048;
+      const k = Math.min(1, maxSide / Math.max(raw.width || 1, raw.height || 1));
+      const fullC = makeCanvas(Math.round(raw.width * k), Math.round(raw.height * k));
+      fullC.getContext('2d').drawImage(raw, 0, 0, fullC.width, fullC.height);
+      const imgData = fullC.toDataURL('image/jpeg', 0.94);
+
+      const thumbC = makeCanvas(380, 485);
+      drawCover(thumbC.getContext('2d'), raw, 380, 485);
+      const thumbData = thumbC.toDataURL('image/png');
+
+      const now = Date.now();
+      const stampAt = (typeof fromLocalInputVal === 'function' && cfg.stampDate)
+        ? fromLocalInputVal(cfg.stampDate)
+        : null;
+      const rec = {
+        id: now,
+        updatedAt: now,
+        img: imgData,
+        thumb: thumbData,
+        mode,
+        label: label || '普通照片',
+        look: 'custom',
+        useBuiltIn: false,
+        exposure: 'none',
+        pixel: 'normal',
+        q: 1,
+        peeled: true,
+        filter: 'none',
+        frame: 'white',
+        items: [],
+        fmt: cfg.fmt || 'classic',
+        time: cfg.time || 'day',
+        stamp: false,
+        stampStyle: cfg.stampStyle || 'orange',
+        stampAt
       };
+      await putPhoto(rec);
+      lastOpenedPhotoId = rec.id;
+      showToast('已生成并存入相册');
+      openPlainPreview(imgData, `普通照片-${now}.jpg`);
+    } catch (e) {
+      showToast('没生出来：' + (e && e.message ? e.message : '请检查 API 地址、Key 或模型'));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+      if (typeof busy !== 'undefined') busy = false;
+    }
+  }
 
-      pickBtn.insertAdjacentElement('afterend', btn);
-      btn.insertAdjacentElement('afterend', input);
+  function injectPlainPhotoFeature() {
+    const oldInput = document.getElementById('plainCameraInput');
+    if (oldInput) oldInput.remove();
+
+    const shootBtn = document.getElementById('shoot');
+    if (shootBtn && shootBtn.parentNode) {
+      let btn = document.getElementById('plainPhotoBtn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'plainPhotoBtn';
+        btn.className = 'subbtn';
+        btn.type = 'button';
+        shootBtn.insertAdjacentElement('afterend', btn);
+      }
+      btn.textContent = '直接生图（普通照片）';
+      btn.onclick = () => shootPlainAPI(btn);
     }
 
     const grid = document.getElementById('grid');
@@ -383,25 +435,22 @@
 
     const saveBoth = document.getElementById('saveBoth');
     if (saveBoth && saveBoth.parentNode && !document.getElementById('saveRawBtn')) {
-      const rawBtn = document.getElementById('saveRawBtn');
-      if (!rawBtn) {
-        const newBtn = document.createElement('button');
-        newBtn.id = 'saveRawBtn';
-        newBtn.type = 'button';
-        newBtn.textContent = '存原图';
-        newBtn.onclick = async () => {
-          try {
-            const list = await getAllPhotos();
-            list.sort((a, b) => (b.id || 0) - (a.id || 0));
-            const target = list.find(p => p.id === lastOpenedPhotoId) || list[0];
-            if (!target || !target.img) return showToast('没找到这张照片的原图');
-            openPlainPreview(target.img, `原图-${target.id}.jpg`);
-          } catch (err) {
-            showToast('读取原图失败');
-          }
-        };
-        saveBoth.parentNode.insertBefore(newBtn, saveBoth.parentNode.firstChild);
-      }
+      const newBtn = document.createElement('button');
+      newBtn.id = 'saveRawBtn';
+      newBtn.type = 'button';
+      newBtn.textContent = '存原图';
+      newBtn.onclick = async () => {
+        try {
+          const list = await getAllPhotos();
+          list.sort((a, b) => (b.id || 0) - (a.id || 0));
+          const target = list.find(p => p.id === lastOpenedPhotoId) || list[0];
+          if (!target || !target.img) return showToast('没找到这张照片的原图');
+          openPlainPreview(target.img, `原图-${target.id}.jpg`);
+        } catch (err) {
+          showToast('读取原图失败');
+        }
+      };
+      saveBoth.parentNode.insertBefore(newBtn, saveBoth.parentNode.firstChild);
     }
   }
 
