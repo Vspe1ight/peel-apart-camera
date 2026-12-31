@@ -5,6 +5,8 @@
   const DB_VER = 2;
   const STORE_NAME = 'p';
 
+  let lastOpenedPhotoId = null;
+
   function openDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, DB_VER);
@@ -87,6 +89,236 @@
     return pushed;
   }
 
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    if (t) {
+      t.textContent = msg;
+      t.classList.add('on');
+      clearTimeout(window.__peelPlainToastT);
+      window.__peelPlainToastT = setTimeout(() => t.classList.remove('on'), 2600);
+    } else {
+      alert(msg);
+    }
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    const bstr = atob(parts[1]);
+    let n = bstr.length;
+    const u8 = new Uint8Array(n);
+    while (n--) u8[n] = bstr.charCodeAt(n);
+    return new Blob([u8], { type: mime });
+  }
+
+  function ensurePlainModal() {
+    let modal = document.getElementById('plain-photo-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'plain-photo-modal';
+    modal.className = 'modal';
+    modal.style.zIndex = '40';
+    modal.innerHTML = `
+      <div class="sheet">
+        <div class="row" style="justify-content:space-between;margin:0">
+          <span style="font-size:12px;color:var(--sub);align-self:center">普通照片 · 原图直出（可长按保存）</span>
+          <button class="dark" id="plainCloseBtn" type="button">关闭</button>
+        </div>
+        <img id="plainPreviewImg" alt="" style="display:block;width:min(100%,320px);max-height:58vh;object-fit:contain;margin:14px auto 8px;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.16);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="dark" id="plainShareBtn" type="button">存相册 / 分享</button>
+          <button id="plainDlBtn" type="button">下载原图</button>
+          <button id="plainAlbumBtn" type="button">去相册查看</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.onclick = e => {
+      if (e.target === modal) modal.classList.remove('on');
+    };
+    document.getElementById('plainCloseBtn').onclick = () => modal.classList.remove('on');
+    document.getElementById('plainAlbumBtn').onclick = () => {
+      modal.classList.remove('on');
+      const nAlbum = document.getElementById('nAlbum');
+      if (nAlbum) nAlbum.click();
+    };
+    return modal;
+  }
+
+  function openPlainPreview(dataUrl, fileName) {
+    const modal = ensurePlainModal();
+    const img = document.getElementById('plainPreviewImg');
+    img.src = dataUrl;
+    const ext = dataUrl.startsWith('data:image/png') ? 'png' : 'jpg';
+    const name = fileName || `photo-${Date.now()}.${ext}`;
+
+    const shareBtn = document.getElementById('plainShareBtn');
+    shareBtn.style.display = navigator.share ? '' : 'none';
+    shareBtn.onclick = async () => {
+      try {
+        const blob = dataUrlToBlob(dataUrl);
+        const file = new File([blob], name, { type: blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: name });
+        } else if (navigator.share) {
+          await navigator.share({ title: name, url: dataUrl });
+        } else {
+          showToast('请长按图片保存到相册');
+        }
+      } catch (e) {
+        if (e && e.name !== 'AbortError') showToast('请长按图片保存到相册');
+      }
+    };
+
+    document.getElementById('plainDlBtn').onclick = () => {
+      const blob = dataUrlToBlob(dataUrl);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('已开始下载原图');
+    };
+
+    modal.classList.add('on');
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = src;
+    });
+  }
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  function drawCover(ctx, img, w, h) {
+    const s = Math.max(w / img.width, h / img.height);
+    const sx = (img.width - w / s) / 2;
+    const sy = (img.height - h / s) * 0.5;
+    ctx.drawImage(img, sx, sy, w / s, h / s, 0, 0, w, h);
+  }
+
+  function injectPlainPhotoFeature() {
+    if (document.getElementById('plainPhotoBtn')) return;
+    const pickBtn = document.getElementById('pickPhoto');
+    if (pickBtn && pickBtn.parentNode) {
+      const btn = document.createElement('button');
+      btn.id = 'plainPhotoBtn';
+      btn.className = 'subbtn';
+      btn.type = 'button';
+      btn.textContent = '直接拍照（普通照片）';
+
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.id = 'plainCameraInput';
+      input.accept = 'image/*';
+      input.setAttribute('capture', 'environment');
+      input.hidden = true;
+
+      btn.onclick = () => input.click();
+      input.onchange = async e => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = async () => {
+          try {
+            const raw = await loadImage(rd.result);
+            const k = Math.min(1, 2048 / Math.max(raw.width, raw.height));
+            const fullC = makeCanvas(Math.round(raw.width * k), Math.round(raw.height * k));
+            fullC.getContext('2d').drawImage(raw, 0, 0, fullC.width, fullC.height);
+            const imgData = fullC.toDataURL('image/jpeg', 0.94);
+
+            const thumbC = makeCanvas(380, 485);
+            drawCover(thumbC.getContext('2d'), raw, 380, 485);
+            const thumbData = thumbC.toDataURL('image/png');
+
+            const now = Date.now();
+            const rec = {
+              id: now,
+              updatedAt: now,
+              img: imgData,
+              thumb: thumbData,
+              mode: 'camera',
+              label: '普通照片',
+              look: 'custom',
+              useBuiltIn: false,
+              exposure: 'none',
+              pixel: 'normal',
+              q: 1,
+              peeled: true,
+              filter: 'none',
+              frame: 'white',
+              items: [],
+              fmt: 'classic',
+              time: 'day',
+              stamp: false,
+              stampStyle: 'orange',
+              stampAt: null
+            };
+            await putPhoto(rec);
+            lastOpenedPhotoId = rec.id;
+            showToast('已拍好并存入相册');
+            openPlainPreview(imgData, `普通照片-${now}.jpg`);
+          } catch (err) {
+            showToast('这张照片读取失败了');
+          }
+        };
+        rd.readAsDataURL(f);
+      };
+
+      pickBtn.insertAdjacentElement('afterend', btn);
+      btn.insertAdjacentElement('afterend', input);
+    }
+
+    const grid = document.getElementById('grid');
+    if (grid && !grid.__plainTracked) {
+      grid.__plainTracked = true;
+      grid.addEventListener('click', async e => {
+        const card = e.target.closest('#grid > div');
+        if (!card) return;
+        const idx = Array.prototype.indexOf.call(grid.children, card);
+        if (idx < 0) return;
+        try {
+          const list = await getAllPhotos();
+          list.sort((a, b) => (b.id || 0) - (a.id || 0));
+          if (list[idx]) lastOpenedPhotoId = list[idx].id;
+        } catch (err) {}
+      }, true);
+    }
+
+    const saveBoth = document.getElementById('saveBoth');
+    if (saveBoth && saveBoth.parentNode && !document.getElementById('saveRawBtn')) {
+      const rawBtn = document.createElement('button');
+      rawBtn.id = 'saveRawBtn';
+      rawBtn.type = 'button';
+      rawBtn.textContent = '存原图';
+      rawBtn.onclick = async () => {
+        try {
+          const list = await getAllPhotos();
+          list.sort((a, b) => (b.id || 0) - (a.id || 0));
+          const target = list.find(p => p.id === lastOpenedPhotoId) || list[0];
+          if (!target || !target.img) return showToast('没找到这张照片的原图');
+          openPlainPreview(target.img, `原图-${target.id}.jpg`);
+        } catch (err) {
+          showToast('读取原图失败');
+        }
+      };
+      saveBoth.parentNode.insertBefore(rawBtn, saveBoth.parentNode.firstChild);
+    }
+  }
+
   function createSyncButton() {
     if (document.getElementById('peel-sync-btn')) return;
     const btn = document.createElement('button');
@@ -133,13 +365,15 @@
     document.body.appendChild(btn);
   }
 
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', () => {
-      createSyncButton();
-      pullAlbum().catch(() => {});
-    });
-  } else {
+  function init() {
     createSyncButton();
+    injectPlainPhotoFeature();
     pullAlbum().catch(() => {});
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
